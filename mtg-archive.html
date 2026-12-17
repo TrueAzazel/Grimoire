@@ -1,0 +1,670 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grimoire: MTG Archive and Deck Doctor</title>
+<style>
+:root{--bg:#16222b;--pn:#1f303b;--pn2:#26394a;--tx:#ece6d2;--mut:#9fb0b8;--ac:#dcb44c;--bad:#e07a5f;--ok:#7fc29b;--ln:#33495a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;font-weight:600;margin:0 0 .5rem}h1{font-size:1.6rem}
+header{padding:1rem 1.25rem;border-bottom:1px solid var(--ln);display:flex;gap:1rem;flex-wrap:wrap;align-items:baseline}
+header span{color:var(--mut)}nav{display:flex;gap:.25rem;padding:.5rem 1.25rem;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--mut);padding:.5rem .9rem;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--tx);border-color:var(--ac)}main{max-width:1000px;margin:0 auto;padding:1.25rem}
+section{display:none}section.on{display:block}
+input,select,button.b{background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:.5rem .7rem;font:inherit}
+button.b{cursor:pointer}button.b.p{background:var(--ac);color:#1b1a12;border-color:var(--ac);font-weight:600}button.b:focus-visible,input:focus-visible,select:focus-visible,nav button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0}.box{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:1rem;margin:.75rem 0}
+table{width:100%;border-collapse:collapse}td,th{padding:.35rem .5rem;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}th{color:var(--mut);font-weight:500}
+.mut{color:var(--mut)}.good{color:var(--ok)}.warn{color:var(--bad)}.tag{display:inline-block;padding:0 .45rem;border-radius:9px;background:var(--pn2);color:var(--ac);font-size:.8rem;margin-right:.25rem}
+.tag.warn{color:var(--bad)}
+.warnbar{background:#3a1f1f;border-bottom:1px solid var(--bad);padding:.6rem 1.25rem}
+.seg button.on{background:var(--ac);color:#1b1a12;border-color:var(--ac);font-weight:600}
+.sb{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:0}.sb:hover{color:var(--tx)}
+.th{width:34px;height:47px;object-fit:cover;border-radius:3px;cursor:pointer;flex:none;background:var(--pn2)}
+.cardcell{display:flex;gap:.5rem;align-items:center}
+.lnk{background:none;border:0;color:var(--tx);font:inherit;text-decoration:underline;cursor:pointer;padding:0;text-align:left}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;margin:.5rem 0}.gal[hidden]{display:none}
+.gc{position:relative;background:none;border:0;padding:0;cursor:pointer;color:var(--tx)}.gc img{width:100%;border-radius:6px;display:block}
+.gph{display:flex;align-items:center;justify-content:center;height:200px;background:var(--pn2);border-radius:6px;padding:.5rem;text-align:center}
+.qb{position:absolute;top:4px;right:4px;background:#000c;color:#fff;border-radius:10px;padding:0 .45rem;font-size:.8rem}
+.db{position:absolute;top:4px;left:4px;background:var(--ac);color:#1b1a12;border-radius:10px;padding:0 .45rem;font-size:.7rem}
+.lb{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:1rem;z-index:50}.lb[hidden]{display:none}
+.lbi{background:var(--pn);border:1px solid var(--ln);border-radius:10px;max-width:780px;max-height:90vh;overflow:auto;padding:1rem}
+.lbr{display:flex;gap:1rem;flex-wrap:wrap}.lbimg{width:280px;max-width:100%;border-radius:12px}
+.chip{display:inline-block;margin:.15rem;padding:0 .5rem;border-radius:9px;font-size:.8rem;background:var(--pn2)}
+.chip.legal{color:var(--ok)}.chip.banned{color:var(--bad)}.chip.restricted{color:var(--ac)}.chip.not_legal,.chip.unknown{color:var(--mut)}
+.wrap{overflow-x:auto}video,canvas.pv{max-width:100%;border-radius:8px;background:#000}.cardimg{width:150px;border-radius:8px}
+.bars{display:flex;gap:.4rem;align-items:flex-end;height:90px}.bars div{flex:1;text-align:center;font-size:.75rem}.bars i{display:block;background:var(--ac);border-radius:3px 3px 0 0;margin-bottom:2px}
+.meter{height:8px;background:var(--pn2);border-radius:4px;overflow:hidden;min-width:90px}.meter i{display:block;height:100%}
+h4{margin:.75rem 0 .25rem}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
+</style></head><body>
+<div id="sbanner" class="warnbar" hidden></div>
+<header><h1>Grimoire</h1><span>Scan, archive and tune your Magic collection</span><span id="bk" class="mut"></span><button class="b" id="bkb">Back up now</button><button class="lnk" id="sy">Cloud: signed out</button></header>
+<nav id="nav"><button data-t="col" class="on">Collection</button><button data-t="scan">Scan cards</button><button data-t="deck">Deck builder</button><button data-t="mine">My decks</button><button data-t="wish">Wishlist</button><button data-t="sync">Cloud sync</button><button data-t="io">Import and export</button></nav>
+<main>
+<section id="col" class="on"><div class="box" id="ptrack"></div>
+<details class="box" id="addbox"><summary>Add cards by name</summary><div class="row"><input id="nm2" placeholder="Type part of a name, e.g. Urza" style="flex:1;min-width:220px"><input id="q2" type="number" min="1" value="1" style="width:70px" aria-label="Quantity"></div><div id="sug2"></div></details><div class="row"><input id="flt" placeholder="Filter by name or type" style="flex:1;min-width:200px"><input type="hidden" id="uf" value=""><span id="stats" class="mut"></span></div>
+<div class="row seg" id="seg" role="group" aria-label="Deck usage view"><button class="b on" data-u="" data-l="All cards">All cards</button><button class="b" data-u="in" data-l="In decks">In decks</button><button class="b" data-u="out" data-l="Not in decks">Not in decks</button><button class="b" data-u="over" data-l="Over-committed">Over-committed</button></div>
+<div class="row" id="cf"><span class="mut">Colour identity:</span><label><input type="checkbox" value="W"> White</label><label><input type="checkbox" value="U"> Blue</label><label><input type="checkbox" value="B"> Black</label><label><input type="checkbox" value="R"> Red</label><label><input type="checkbox" value="G"> Green</label><label><input type="checkbox" value="C"> Colourless</label><select id="cm" aria-label="Colour match mode"><option value="has">Includes all selected</option><option value="exact">Exactly the selected</option><option value="within">Only the selected (or fewer)</option></select><button class="b" id="cx">Clear</button></div><div class="row seg" id="vw"><span class="mut">View:</span><button class="b on" data-v="table">Table</button><button class="b" data-v="gallery">Gallery</button><label class="mut">Sort <select id="gs"><option value="name">Card</option><option value="qty">Qty</option><option value="type">Type</option><option value="cmc">MV</option><option value="price">Price</option><option value="chg">Change</option></select></label><button class="b" id="gd" aria-label="Reverse sort">▲</button></div>
+<div class="wrap" id="tbl"><table><thead><tr><th><button class="sb" data-s="name" data-l="Card">Card</button></th><th><button class="sb" data-s="qty" data-l="Qty">Qty</button></th><th><button class="sb" data-s="type" data-l="Type">Type</button></th><th><button class="sb" data-s="cmc" data-l="MV">MV</button></th><th><button class="sb" data-s="price" data-l="Price">Price</button></th><th><button class="sb" data-s="chg" data-l="Change">Change</button></th><th>In decks</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div class="gal" id="gal" hidden></div><div class="row" id="pager"></div><p id="empty" class="mut"></p></section>
+
+<section id="scan"><div class="box"><h2>Read a card name with the camera</h2><p class="mut">Fill the frame with one card, name at the top, in good light. Text is read on your device (OCR), then matched on Scryfall.</p>
+<div class="row"><button class="b p" id="cam">Start camera</button><button class="b" id="snap" disabled>Read card</button><label class="b" style="cursor:pointer">Use a photo<input id="pic" type="file" accept="image/*" capture="environment" hidden></label></div>
+<video id="vid" playsinline muted hidden></video><canvas id="cv" class="pv" hidden></canvas><div id="ocr" class="mut"></div></div>
+<div class="box"><h2>Add by name</h2><div class="row"><input id="nm" placeholder="Type part of a name, e.g. Urza" style="flex:1;min-width:220px"><datalist id="ac"></datalist><input id="q" type="number" min="1" value="1" style="width:70px" aria-label="Quantity"><button class="b p" id="find">Search</button></div>
+<div id="sug"></div><div id="hit" class="row"></div></div></section>
+
+<section id="deck"><div class="box"><h2>Build a Commander deck from cards you own</h2>
+<div class="row"><select id="own"><option value="">Legendary creatures you own</option></select><input id="cmd" placeholder="or type any commander" style="flex:1;min-width:200px"><button class="b p" id="go">Build and analyse</button></div><div id="csug"></div>
+<div class="row"><label><input type="checkbox" id="bud"> Budget mode</label><label>Max price per card (US$) <input id="cap" type="number" min="0.5" step="0.5" value="3" style="width:80px"></label><label>Target bracket <select id="tb"><option value="">Any</option><option value="2">1 to 2</option><option value="3">3 Clash</option><option value="4">4 High-Power</option><option value="5">5 Unlimited</option></select></label><label>Format <select id="fmt"><option value="commander">Commander</option><option value="duel">Duel Commander</option><option value="paupercommander">Pauper Commander</option><option value="predh">PreDH</option></select></label></div>
+<p class="mut">Pulls inclusion rates from EDHREC and fills the deck with cards you own, within the commander's colour identity. Basic lands are assumed available.</p></div><div id="res"></div></section>
+
+<section id="mine"><div class="box"><h2>My decks</h2><p class="mut">Decks you save from the Deck builder appear here, with a health summary and a check against your current archive.</p></div>
+<div class="box"><h2>Add a precon</h2><p class="mut">Search official preconstructed decks (data from MTGJSON). Leave the search empty to see the newest.</p>
+<div class="row"><input id="pq" placeholder="Deck name or set code, e.g. Draconic Domination" style="flex:1;min-width:220px"><select id="pt" aria-label="Deck type"><option value="Commander">Commander decks</option><option value="">All deck types</option></select><button class="b p" id="pfind">Search</button></div>
+<div class="row"><select id="ps" aria-label="Browse precons by set" style="flex:1;min-width:240px"><option value="">Browse by set or release…</option></select></div>
+<label><input type="checkbox" id="padd" checked> Also add the deck's cards to my collection</label><div id="pnote" class="mut"></div><div id="pres" class="wrap"></div></div>
+<details class="box"><summary>Add from a pasted list</summary><div class="row"><input id="pname" placeholder="Deck name" style="flex:1;min-width:200px"></div><textarea id="ptxt" rows="7" style="width:100%;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:.5rem" placeholder="Commander&#10;1 Atraxa, Praetors' Voice&#10;&#10;Deck&#10;1 Sol Ring&#10;36 Forest"></textarea>
+<div class="row"><button class="b p" id="pimp">Add deck</button><label><input type="checkbox" id="padd2" checked> Also add the cards to my collection</label></div><div id="pnote2" class="mut"></div></details>
+<div id="dlist"></div></section>
+
+<section id="wish"><div class="box"><h2>Wishlist</h2><p class="mut">Cards you plan to buy. Add them from the purchase suggestions in the Deck builder and My decks, or by name here. Prices are from Scryfall (US$).</p>
+<div class="row"><input id="wn" placeholder="Add a card by name" style="flex:1;min-width:220px"><button class="b p" id="wa">Add</button></div><div id="wmsg" class="mut"></div>
+<div id="wsum" class="row"></div><div class="wrap"><table><thead><tr><th>Card</th><th>Qty</th><th>Price</th><th>Total</th><th>For</th><th></th></tr></thead><tbody id="wrows"></tbody></table></div>
+<div class="row"><button class="b" id="wcp">Copy list</button><button class="b" id="wcsv">Download CSV</button><button class="b" id="wref">Refresh prices</button><button class="b" id="wclr">Clear wishlist</button><span id="wnote" class="mut"></span></div></div></section>
+
+<section id="sync"><div class="box"><h2>Cloud sync</h2><p class="mut">Sign in to keep your collection, decks and wishlist in step across your devices. Accounts are created by the owner of this Grimoire project, so ask them if you need one.</p>
+<div id="syin"><div class="row"><input id="syem" type="email" autocomplete="username" placeholder="Email" style="flex:1;min-width:200px"><input id="sypw" type="password" autocomplete="current-password" placeholder="Password" style="flex:1;min-width:200px"><button class="b p" id="sysi">Sign in</button></div></div>
+<div id="syon" hidden><p>Signed in as <b id="syemail"></b>.</p><div class="row"><button class="b p" id="sysn">Sync now</button><button class="b" id="syso">Sign out</button></div></div>
+<p id="symsg" class="mut"></p><p id="sydet" class="mut"></p></div>
+<div class="box"><h2>How sync works</h2><p class="mut">Your whole archive is saved to the cloud as one compressed copy, about a minute after you stop making changes, and checked each time Grimoire opens. If both this device and another changed since the last sync, Grimoire asks how to combine them and never overwrites silently. Backups are still worth keeping.</p></div></section>
+
+<section id="io"><div class="box"><h2>Import a CSV</h2><p class="mut">Works with exports from Moxfield, Manabox, Deckbox, Archidekt or any CSV with a name column. Quantity is read from a Quantity, Qty or Count column (default 1). Set, collector number, foil, language and condition columns are used when present.</p>
+<div class="row"><input id="csv" type="file" accept=".csv,.txt"><label><input type="checkbox" id="rep"> Replace existing collection</label></div><div id="imp" class="mut"></div></div>
+<div class="box"><h2>Storage</h2><p id="stinfo" class="mut">Checking storage…</p><div class="row"><button class="b" id="stp">Ask the browser to protect my data</button></div>
+<p class="mut">Your archive is saved in this browser's IndexedDB, which allows far more room than ordinary page storage. Backups are still the safest copy.</p></div>
+<div class="box"><h2>Connection check</h2><p class="mut">If cards will not load, this shows what is being blocked and why.</p><div class="row"><button class="b p" id="ctest">Test connections</button></div><div id="cres"></div></div>
+<div class="box"><h2>Backup and restore</h2><p class="mut">One file with your whole archive: collection (including printings and condition) and saved decks. Keep it somewhere safe, such as cloud storage.</p>
+<div class="row"><button class="b p" id="bk1">Download backup</button><span id="bkinfo" class="mut"></span></div>
+<div class="row"><input type="file" id="rf" accept=".json,application/json" aria-label="Backup file"><select id="rm" aria-label="Restore mode"><option value="merge">Merge: keep what I have, add what is missing</option><option value="replace">Replace everything with the backup</option></select></div><div id="rinfo" class="mut"></div></div>
+<div class="box"><h2>Export</h2><div class="row"><button class="b" id="exp">Download collection CSV</button><button class="b" id="clr">Clear collection</button></div><p class="mut">Data is saved in this browser only. Export a backup regularly.</p></div></section>
+</main>
+<div id="syd" class="lb" hidden role="dialog" aria-modal="true" aria-label="Sync conflict"><div class="lbi"><div id="sydc"></div></div></div>
+<div id="lb" class="lb" hidden role="dialog" aria-modal="true" aria-label="Card details"><div class="lbi"><button class="b" id="lbx">Close</button><div id="lbc"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const API='https://api.scryfall.com',$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let col={};try{col=JSON.parse(localStorage.getItem('grimoire')||'{}')}catch(e){}
+const save=()=>persist('col');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
+
+function slim(c){const f=c.card_faces||[],im=(c.image_uris||(f[0]&&f[0].image_uris)||{});return{name:c.name,type:c.type_line,cmc:c.cmc||0,ci:c.color_identity||[],oracle:c.oracle_text||f.map(x=>x.oracle_text).join(' '),img:im.small||'',price:parseFloat(c.prices&&c.prices.usd)||0,rank:c.edhrec_rank||null,set:c.set,cn:c.collector_number||'',mana:c.mana_cost||f.map(x=>x.mana_cost||'').join(' '),prod:c.produced_mana||[],lg:packLegal(c.legalities),legal:c.legalities&&c.legalities.commander}}
+function add(card,qty,o){const k=card.name.toLowerCase();col[k]=col[k]||{...slim(card),qty:0,copies:[]};const c=col[k];sync(c);c.qty+=qty;
+if(o)addCopy(c,{set:o.set||card.set,cn:o.set?(o.cn||''):(card.collector_number||''),foil:!!o.foil,lang:o.lang||'en',cond:o.cond||'NM',n:qty,price:null});save()}
+async function lookup(names,cb){const map={};for(let i=0;i<names.length;i+=75){const r=await fetch(API+'/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:names.slice(i,i+75).map(name=>({name}))})});const j=await r.json();(j.data||[]).forEach(c=>{map[c.name.toLowerCase()]=c;map[c.name.split(' // ')[0].toLowerCase()]=c});if(cb)cb(Math.min(names.length,i+75),names.length);await sleep(110)}return map}
+
+// Collection view
+function render(){Object.values(col).forEach(c=>{sync(c);if(c.base==null)c.base=c.qty?valueOf(c)/c.qty:0});const f=$('#flt').value.toLowerCase(),fw=nrm($('#flt').value).split(/\s+/).filter(Boolean),all=Object.values(col).sort(sorter),u=usage(),cs=getCols(),uf=$('#uf').value,list=all.filter(c=>{const n=(u[c.name.toLowerCase()]||[]).length;return(!fw.length||fw.every(w=>nrm(c.name+' '+(c.type||'')+' '+sumCopies(c)).includes(w)))&&(!uf||(uf=='in'?n>0:uf=='out'?n==0:n>c.qty))&&colOK(c,cs)});
+pgList=pageSlice(list);$('#rows').innerHTML=(VIEW=='gallery'?[]:pgList).map(c=>`<tr><td><div class="cardcell">${c.img?`<img class="th" loading="lazy" src="${esc(c.img)}" alt="" data-lb="${esc(c.name)}">`:'<span class="th"></span>'}<div><button class="lnk" data-lb="${esc(c.name)}">${esc(c.name)}</button><br><span class="mut">${sumCopies(c)}</span></div></div></td><td><button class="b" data-d="${esc(c.name)}" data-n="-1" aria-label="Remove one">-</button> ${c.qty} <button class="b" data-d="${esc(c.name)}" data-n="1" aria-label="Add one">+</button></td><td class="mut">${esc(c.type||'Unmatched, check spelling')}</td><td>${c.cmc??''}</td><td>${c.price?'$'+c.price.toFixed(2):''}</td><td>${chgHTML(c)}</td><td>${inDecks(u,c)}</td><td><button class="b" data-e="${esc(c.name)}">Copies</button> <button class="b" data-x="${esc(c.name)}">Remove</button></td></tr>${editing===c.name.toLowerCase()?editorRow(c):''}`).join('');
+const tot=all.reduce((s,c)=>s+c.qty,0),val=all.reduce((s,c)=>s+valueOf(c),0);
+$('#stats').textContent=`${all.length} unique, ${tot} total, about US$${val.toFixed(2)}, ${all.filter(c=>(u[c.name.toLowerCase()]||[]).length).length} in decks`;
+segCounts(all,u);sortUI();galUI(u);pageUI(list.length);ptUI(all);$('#empty').textContent=all.length?(list.length?'':'No cards match the current filters.'):'Your archive is empty. Import a CSV, or scan or type in your first card.';
+const o=$('#own'),cur=o.value;o.innerHTML='<option value="">Legendary creatures you own</option>'+all.filter(c=>/Legendary/.test(c.type||'')&&/Creature|Planeswalker/.test(c.type)).map(c=>`<option>${esc(c.name)}</option>`).join('');o.value=cur;bkStatus()}
+let ft;$('#flt').oninput=()=>{clearTimeout(ft);ft=setTimeout(render,200)};$('#uf').onchange=render;
+$('#rows').onclick=e=>{const t=e.target,D=t.dataset,k=(D.d||D.x||D.e||D.k||'').toLowerCase();
+if(D.d){const c=col[k];c.qty+=+D.n;if(c.qty<1){delete col[k];if(editing===k)editing=null}}
+else if(D.x){delete col[k];if(editing===k)editing=null}
+else if(D.e){editing=editing===k?null:k;if(editing)loadPrints(col[k].name)}
+else if(D.ga){const c=col[k];sync(c);c.copies.push({set:c.set||'',cn:c.cn||'',foil:false,lang:'en',cond:'NM',n:1,price:null});c.qty+=1}
+else if(D.gr!==undefined){const c=col[k];if(c.copies.length>1){c.copies.splice(+D.gr,1);c.qty=c.copies.reduce((a,g)=>a+g.n,0)}}
+else return;save();render()};
+$('#own').onchange=e=>{if(e.target.value)$('#cmd').value=e.target.value};
+
+// CSV
+function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else f+=c}r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows}
+$('#csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;const rows=parseCSV(await file.text()),h=rows[0].map(x=>x.trim().toLowerCase());
+const ni=h.findIndex(x=>['name','card name','card','cardname'].includes(x)),qi=h.findIndex(x=>['quantity','qty','count','amount','quantity (owned)'].includes(x));
+if(ni<0){$('#imp').innerHTML='<span class="warn">No name column found. The first row needs a header such as Name or Card Name.</span>';return}
+const fx=(...a)=>h.findIndex(x=>a.includes(x)),si=fx('set','set code','set_code','edition'),ci=fx('collector number','collector_number','card number','number'),fi=fx('foil','finish'),li=fx('language','lang'),di=fx('condition');
+const want={};rows.slice(1).forEach(r=>{const n=(r[ni]||'').trim();if(!n)return;const q=qi>=0?parseInt(r[qi])||1:1,sc=si>=0?(r[si]||'').trim().toLowerCase():'';
+const o={set:sc.length<=6?sc:'',cn:ci>=0?(r[ci]||'').trim():'',foil:fi>=0&&/^(foil|etched|true|yes|1)$/i.test((r[fi]||'').trim()),lang:normLang(li>=0?r[li]:''),cond:normCond(di>=0?r[di]:''),n:q};
+const w=want[n]=want[n]||{q:0,g:[]};w.q+=q;const m2=w.g.find(x=>x.set===o.set&&x.cn===o.cn&&x.foil===o.foil&&x.lang===o.lang&&x.cond===o.cond);if(m2)m2.n+=q;else w.g.push(o)});
+const names=Object.keys(want);$('#imp').textContent=`Matching ${names.length} cards on Scryfall…`;
+try{const m=await lookup(names,(d,t)=>{$('#imp').textContent=`Matching cards on Scryfall: ${d} of ${t}…`});if($('#rep').checked)col={};let bad=[];const touched=new Set();names.forEach(n=>{const c=m[n.toLowerCase()]||m[n.split(' // ')[0].toLowerCase()];if(c){want[n].g.forEach(o=>add(c,o.n,o));touched.add(c.name.toLowerCase())}else{bad.push(n);const k=n.toLowerCase();col[k]=col[k]||{name:n,qty:0,copies:[]};col[k].qty+=want[n].q}});
+const fix=[];touched.forEach(k=>col[k].copies.forEach(g=>{if(g.set&&g.cn&&g.price==null)fix.push({g})}));if(fix.length){$('#imp').textContent='Fetching prices for printings…';await fixPrices(fix)}save();render();
+$('#imp').innerHTML=`<span class="good">Imported ${names.length-bad.length} cards.</span>`+(bad.length?` <span class="warn">${bad.length} not matched and kept as typed: ${esc(bad.slice(0,15).join(', '))}</span>`:'')}catch(err){$('#imp').innerHTML='<span class="warn">Could not reach Scryfall. Check your connection and try again.</span>'}};
+$('#exp').onclick=()=>{Object.values(col).forEach(sync);const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',rows=[];
+Object.values(col).forEach(c=>c.copies.forEach(g=>rows.push([q(c.name),g.n,g.set||'',q(g.cn||''),g.foil?'foil':'normal',g.lang,g.cond,(g.price??c.price)||'',q(c.type),c.cmc??''].join(','))));
+const csv='Name,Quantity,Set,Collector Number,Foil,Language,Condition,Price USD,Type,Mana Value\n'+rows.join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mtg-collection.csv';a.click()};
+$('#clr').onclick=()=>{if(confirm('Delete your whole archive from this browser?')){col={};save();render()}};
+
+// Add by name and scanning
+let tm;$('#nm').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>suggest(e.target.value),300)};
+async function show(name){$('#hit').innerHTML='Searching…';const r=await fetch(API+'/cards/named?fuzzy='+encodeURIComponent(name));if(!r.ok){$('#hit').innerHTML=`<span class="warn">No card matched "${esc(name)}". Edit the name above and try again.</span>`;return}
+const c=await r.json(),s=slim(c);$('#hit').innerHTML=`<img class="cardimg" src="${esc(s.img)}" alt="${esc(s.name)}"><div><b>${esc(s.name)}</b><br><span class="mut">${esc(s.type)}</span><br><br><button class="b p" id="addc">Add ${+$('#q').value||1} to archive</button></div>`;
+$('#addc').onclick=()=>{add(c,+$('#q').value||1);render();$('#hit').innerHTML=`<span class="good">Added ${esc(s.name)}.</span>`;$('#nm').value=''}}
+$('#find').onclick=()=>{const v=$('#nm').value.trim();if(v)suggest(v)};$('#nm').onkeydown=e=>{if(e.key=='Enter'){clearTimeout(tm);suggest(e.target.value)}};
+let stream;$('#cam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});const v=$('#vid');v.srcObject=stream;v.hidden=false;await v.play();$('#snap').disabled=false}catch(e){$('#ocr').innerHTML='<span class="warn">Camera blocked. Allow camera access, or use a photo. If this file is opened from disk, try running it from localhost.</span>'}};
+async function readCanvas(src,w,h){const cv=$('#cv'),x=cv.getContext('2d');cv.width=w*.75;cv.height=h*.11;x.drawImage(src,w*.05,h*.035,w*.75,h*.11,0,0,cv.width,cv.height);cv.hidden=false;$('#ocr').textContent='Reading text…';
+try{const {data}=await Tesseract.recognize(cv,'eng');const t=data.text.replace(/[^A-Za-z',\- ]/g,' ').replace(/\s+/g,' ').trim();$('#ocr').textContent='Read: "'+t+'"';$('#nm').value=t;if(t.length>2)show(t)}catch(e){$('#ocr').innerHTML='<span class="warn">Text reader failed to load. Type the name below instead.</span>'}}
+$('#snap').onclick=()=>{const v=$('#vid');readCanvas(v,v.videoWidth,v.videoHeight)};
+$('#pic').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>readCanvas(i,i.width,i.height);i.src=URL.createObjectURL(f)};
+
+// Deck analysis
+const isLand=c=>/\bLand\b/.test(c.type||''),isBasic=c=>/Basic Land/.test(c.type||'');
+let ROLE_OV={};try{ROLE_OV=JSON.parse(localStorage.getItem('grimoire_roles')||'{}')}catch(e){}
+const saveRoles=()=>persist('roles');
+function roles(c){const ov=ROLE_OV[(c.name||'').toLowerCase()];if(ov)return ov.slice();const t=(c.oracle||'').toLowerCase().replace(/\([^)]*\)/g,''),r=[];if(isLand(c))return r;
+if(/\badds? (\{|one mana|two mana|three mana|an amount|x mana)|search your library for [^.]*land[^.]*onto the battlefield|put (a|up to \w+) land cards?[^.]*onto the battlefield|create [^.]*treasure|mana of any|untap target land/.test(t))r.push('ramp');
+if(/\bdraws? (a|one|two|three|four|x|\d+|that many) cards?\b|look at the top [^.]*(into your hand|put one into your hand)|exile the top [^.]*you may (play|cast)|create [^.]*clue|investigate/.test(t))r.push('draw');
+if(/destroy target|exile target|(deals?|deal) (\d+|x) damage to (any target|target|each opponent)|counter target|gets? -\d+\/-\d+|-x\/-x|fights? (target|up to)|return target (nonland permanent|creature|permanent|artifact|enchantment)[^.]* to (its|their) owner'?s? hand|target (player|opponent) sacrifices/.test(t))r.push('removal');
+if(/destroy all (creatures|nonland|permanents|artifacts|enchantments|other|attacking)|exile all (creatures|nonland|permanents|artifacts|enchantments|other)|all creatures get -|each creature gets -|each player sacrifices (a|an|all) (creature|permanent|nonland)|damage to each creature|destroy each (creature|nonland|permanent)|return all (creatures|nonland)/.test(t))r.push('wipe');return r}
+const TARGET={ramp:10,draw:10,removal:8,wipe:2};
+const slug=n=>n.split(' // ')[0].toLowerCase().replace(/['’,]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+$('#go').onclick=async()=>{const q=$('#cmd').value.trim(),out=$('#res'),bud=$('#bud').checked,cap=+$('#cap').value||3;if(!q)return;FMT=$('#fmt').value;if(!Object.keys(col).length){out.innerHTML='<p class="warn">Add some cards first. The deck is built from your archive.</p>';return}
+out.innerHTML='<p class="mut">Looking up commander and EDHREC data…</p>';
+try{const cr=await fetch(API+'/cards/named?fuzzy='+encodeURIComponent(q));if(!cr.ok){out.innerHTML='<p class="warn">Commander not found. Check the spelling.</p>';return}
+const cmd=slim(await cr.json());await loadGC();let rec={},edOK=false;
+try{const er=await fetch('https://json.edhrec.com/pages/commanders/'+slug(cmd.name)+'.json');if(er.ok){const ed=await er.json();(ed.container.json_dict.cardlists||[]).forEach(l=>l.cardviews.forEach(c=>{const inc=c.potential_decks?c.num_decks/c.potential_decks:0;if(!rec[c.name]||rec[c.name].inc<inc)rec[c.name]={name:c.name,inc,syn:c.synergy||0,hdr:l.header}}));edOK=Object.keys(rec).length>0}}catch(e){}
+const score=c=>{const r=rec[c.name];return r?r.inc+Math.max(0,r.syn)*.3:(c.rank?.05*(1-Math.min(c.rank,30000)/30000):0)};
+let pool=Object.values(col).filter(c=>c.ci&&c.type&&c.ci.every(x=>cmd.ci.includes(x))&&c.name!==cmd.name&&!isBasic(c)&&fOK(c)).sort((a,b)=>score(b)-score(a));
+if(FMT!=='commander'){const top=pool.slice(0,400);await ensureData(top);pool=top.filter(c=>fOK(c))}
+const gst={g:0,f:0,e:0},spells=take(pool.filter(c=>!isLand(c)),63,gst),lands=take(pool.filter(c=>isLand(c)&&score(c)>.02),15,gst),deck=[...spells,...lands];
+const BN={W:'Plains',U:'Island',B:'Swamp',R:'Mountain',G:'Forest'},nb=Math.max(0,37-lands.length),cs=cmd.ci.length?cmd.ci:['C'],basics={};for(let i=0;i<nb;i++){const n=BN[cs[i%cs.length]]||'Wastes';basics[n]=(basics[n]||0)+1}
+const open=99-spells.length-37,cnt={ramp:0,draw:0,removal:0,wipe:0};spells.forEach(c=>roles(c).forEach(r=>cnt[r]++));
+const curve=Array(8).fill(0);spells.forEach(c=>curve[Math.min(7,Math.floor(c.cmc))]++);const mx=Math.max(1,...curve),avg=spells.length?spells.reduce((s,c)=>s+c.cmc,0)/spells.length:0;
+const gaps=Object.keys(TARGET).filter(r=>cnt[r]<TARGET[r]);
+let sug=[];if(edOK){const owned=new Set(Object.keys(col)),cand=pickCand(Object.values(rec).filter(c=>!owned.has(c.name.toLowerCase())&&!/^(Plains|Island|Swamp|Mountain|Forest|Wastes)$/.test(c.name)).sort((a,b)=>b.inc-a.inc),bud?120:45);
+const m=await lookup(cand.map(c=>c.name));sug=cand.map(c=>{const s=m[c.name.toLowerCase()];return s?{...c,...slim(s),rl:roles(slim(s))}:null}).filter(c=>c&&c.ci.every(x=>cmd.ci.includes(x))&&fOK(c));
+sug.sort((a,b)=>(b.rl.some(r=>gaps.includes(r))-a.rl.some(r=>gaps.includes(r)))||b.inc-a.inc)}
+sug=sug.filter(c=>gcOK(c,gst));
+let shown=sug.filter(c=>!isLand(c)).slice(0,15),est=0;
+if(bud){const used=new Set(shown.filter(c=>!(c.price>cap)).map(c=>c.name)),fine=sug.filter(c=>!isLand(c)&&c.price>0&&c.price<=cap);
+shown=shown.map(c=>{if(!(c.price>cap))return c;const alt=fine.find(x=>!used.has(x.name)&&(c.rl.length?x.rl.some(r=>c.rl.includes(r)):!x.rl.length));if(alt)used.add(alt.name);return{...c,alt}});
+est=shown.reduce((s,c)=>s+(c.price>cap?(c.alt?c.alt.price:0):(c.price||0)),0)}
+const landBuy=sug.filter(c=>isLand(c)&&(!bud||(c.price>0&&c.price<=cap))).slice(0,6);if(bud)est+=landBuy.reduce((s,c)=>s+c.price,0);
+const cuts=spells.filter(c=>!rec[c.name]||rec[c.name].inc<.1).sort((a,b)=>score(a)-score(b)).slice(0,8);
+WSRC=cmd.name;await ensureData([...deck,cmd]);const chk=checkHTML(cmd,deck,basics,0);
+const U=usage(),inD=new Set(deck),bS=pool.filter(c=>!inD.has(c)&&!isLand(c)&&gcOK(c,gst)).slice(0,12),bL=pool.filter(c=>!inD.has(c)&&isLand(c)&&gcOK(c,gst)).slice(0,6),lcuts=lands.slice().sort((a,b)=>score(a)-score(b));
+const benchHTML=(bS.length||bL.length)?`<p class="mut">Cards you own that fit this commander but did not make the list. Spells are compared with your weakest spells, and lands with your weakest lands.</p>${bS.length?`<h4>Spells</h4><div class="wrap">${swapRows(bS,cuts,score,U,gaps,rec)}</div>`:''}${bL.length?`<h4>Lands</h4><div class="wrap">${swapRows(bL,lcuts,score,U,gaps,rec)}</div>`:''}`:'<p class="mut">You own no other cards that fit this commander. Everything you own that fits is already in the deck.</p>';
+const meter=(n,t)=>`<div class="meter"><i style="width:${Math.min(100,n/t*100)}%;background:${n>=t?'var(--ok)':'var(--bad)'}"></i></div>`;
+const list=Object.entries(basics).map(([n,k])=>`${k} ${n}`).join(', ');
+const txt='Commander\n1 '+cmd.name+'\n\nDeck\n'+deck.map(c=>'1 '+c.name).join('\n')+'\n'+Object.entries(basics).map(([n,k])=>k+' '+n).join('\n');
+out.innerHTML=`<div class="box"><div class="row"><img class="cardimg" src="${esc(cmd.img)}" alt="${esc(cmd.name)}"><div><h2>${esc(cmd.name)}</h2><p class="mut">${esc(cmd.type)}<br>${spells.length+lands.length} owned cards chosen, plus ${list||'no basics'}.<br>${open>0?`<span class="warn">${open} spell slots are still open.</span> You do not own enough on-colour cards to fill them.`:'<span class="good">All 99 slots can be filled from your collection.</span>'}</p><button class="b" id="cp">Copy deck list</button> <button class="b p" id="sv">Save to My decks</button> <span id="cpd" class="good"></span>${edOK?'':'<p class="warn">EDHREC could not be reached from the browser, so cards were ranked by Scryfall popularity and purchase suggestions are unavailable.</p>'}</div></div></div>
+<div class="g2"><div class="box"><h3>Health check</h3><table>${[['ramp','Mana ramp'],['draw','Card draw'],['removal','Removal and interaction'],['wipe','Board wipes']].map(([k,l])=>`<tr><td>${l}</td><td>${cnt[k]} / ${TARGET[k]}</td><td>${meter(cnt[k],TARGET[k])}</td></tr>`).join('')}<tr><td>Lands</td><td>${lands.length+nb} / 37</td><td></td></tr><tr><td>Average mana value</td><td>${avg.toFixed(2)}</td><td class="mut">${avg>3.4?'High, consider cheaper cards':'Reasonable'}</td></tr></table>
+<p class="mut">Role counts are estimated from card text and are a guide only.</p></div>
+<div class="box"><h3>Mana curve (spells)</h3><div class="bars">${curve.map((n,i)=>`<div><i style="height:${n/mx*70}px"></i>${n}<br><span class="mut">${i==7?'7+':i}</span></div>`).join('')}</div></div></div>
+${chk}
+<div class="box"><h3>Upgrades from your collection</h3>${benchHTML}</div>
+${edOK?`<div class="box"><h3>Potential purchases</h3><p class="mut">Most-played cards for this commander that you do not own. Cards that fill a gap in your deck come first.</p>${bud?`<p>Budget mode: cards over US$${cap.toFixed(2)} show a cheaper card with a similar role. Estimated cost of this list: <b>US$${est.toFixed(2)}</b>.</p>`:''}<div class="wrap"><table><tr><th>Card</th><th>In decks</th><th>Role</th><th>Price</th>${bud?'<th>Budget swap</th>':''}</tr>${shown.map(c=>`<tr><td>${esc(c.name)}${gcTag(c)} ${wbtn(c)}</td><td>${Math.round(c.inc*100)}%</td><td>${isLand(c)?'<span class="tag">land</span>':''}${c.rl.map(r=>`<span class="tag">${r}${gaps.includes(r)?' (needed)':''}</span>`).join('')}</td><td>${c.price?'$'+c.price.toFixed(2):'n/a'}</td>${bud?`<td>${c.price>cap?(c.alt?`${esc(c.alt.name)} <span class="mut">${Math.round(c.alt.inc*100)}% of decks, $${c.alt.price.toFixed(2)}</span> ${wbtn(c.alt)}`:'<span class="warn">No cheaper match found</span>'):'<span class="good">Within budget</span>'}</td>`:''}</tr>`).join('')}</table></div></div>
+<div class="box"><h3>Lands to buy</h3>${landsBuyHTML(landBuy,bud,cap)}</div>
+<div class="box"><h3>Weakest cards in this list</h3><p class="mut">Rarely played with this commander. Swap these out first.</p>${cuts.length?cuts.map(c=>`<span class="tag">${esc(c.name)}</span>`).join(' '):'<span class="good">Every chosen card is a common pick for this commander.</span>'}</div>`:''}
+<div class="box"><h3>Deck list</h3><div class="wrap"><table>${deck.map(c=>`<tr><td><button class="lnk" data-lb="${esc(c.name)}">${esc(c.name)}</button></td><td class="mut">${esc(c.type)}</td><td>${rec[c.name]?Math.round(rec[c.name].inc*100)+'%':''}</td></tr>`).join('')}</table></div></div>`;
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#cpd').textContent='Copied. Paste into Moxfield or Archidekt.'}catch(e){$('#cpd').textContent='Copy blocked by the browser.'}}
+$('#sv').onclick=()=>{const had=decks.some(x=>x.name===cmd.name);saveDeck({name:cmd.name,cmdr:cmd.name,fmt:FMT,img:cmd.img,ci:cmd.ci,cards:deck.map(c=>c.name),basics,open,avg,cnt:{...cnt},val:deck.reduce((s,c)=>s+(c.price||0),0),date:new Date().toISOString().slice(0,10),txt});$('#cpd').textContent=had?'Saved, replacing the earlier version.':'Saved to My decks.'}
+}catch(e){out.innerHTML='<p class="warn">Something went wrong reaching Scryfall. Check your connection and try again.</p>'}};
+// Saved decks
+let decks=[];try{decks=JSON.parse(localStorage.getItem('grimoire_decks')||'[]')}catch(e){}
+const saveDecks=()=>persist('decks');
+function saveDeck(d){decks=decks.filter(x=>x.name!==d.name);decks.unshift(d);saveDecks();renderDecks();render()}
+function renderDecks(){const el=$('#dlist');if(!decks.length){el.innerHTML='<p class="mut">No decks saved yet. Build one in the Deck builder, then choose Save to My decks.</p>';return}
+el.innerHTML=decks.map((d,i)=>{const miss=d.cards.filter(n=>!col[n.toLowerCase()]).length,shared=d.cards.filter(n=>decks.some((o,j)=>j!==i&&o.cards.includes(n))).length,nb=Object.values(d.basics).reduce((a,b)=>a+b,0),need=Object.keys(TARGET).map(r=>`${r} ${d.cnt[r]}/${TARGET[r]}`).join(', ');
+return `<div class="box"><div class="row" style="align-items:flex-start"><img class="cardimg" style="width:110px" src="${esc(d.img)}" alt="${esc(d.name)}"><div style="flex:1;min-width:220px"><h3>${esc(d.name)}</h3><p class="mut">${d.cmdr&&d.cmdr!==d.name?'Commander: '+esc(d.cmdr)+'. ':''}${d.src?esc(d.src)+'. ':''}Saved ${esc(d.date)}. ${d.cards.length} owned cards plus ${nb} basics. ${d.open>0?`<span class="warn">${d.open} open slots.</span>`:d.open<0?`<span class="warn">${-d.open} cards over the 99 limit.</span>`:'<span class="good">Complete.</span>'}<br>Average mana value ${d.avg.toFixed(2)}. Estimated value US$${d.val.toFixed(2)}.<br>Roles: ${need}.${miss?`<br><span class="warn">${miss} cards are no longer in your archive.</span>`:''}${shared?`<br>${shared} cards are also in other saved decks.`:''}</p><div class="row"><button class="b" data-a="view" data-i="${i}">View and edit</button><button class="b" data-a="copy" data-i="${i}">Copy list</button><button class="b" data-a="re" data-i="${i}">Re-analyse</button><button class="b p" data-a="up" data-i="${i}">Suggest upgrades</button><button class="b" data-a="chk" data-i="${i}">Deck check</button><button class="b" data-a="del" data-i="${i}">Delete deck</button><button class="b" data-a="delall" data-i="${i}">Delete deck and cards</button></div><div id="dl${i}" class="wrap" ${openP.has(d.name)?'':'hidden'}>${openP.has(d.name)?panel(d,i):''}</div><div id="ck${i}" class="wrap" hidden></div><div id="up${i}" class="wrap" hidden></div></div></div></div>`}).join('')}
+$('#dlist').onclick=async e=>{const a=e.target.dataset.a,i=+e.target.dataset.i,d=decks[i];if(!a||!d)return;
+if(a=='view'){if(openP.has(d.name))openP.delete(d.name);else openP.add(d.name);renderDecks()}
+else if(['rename','addc','setcmd','rm','bm','bp'].includes(a)){await editDeck(a,i,e.target)}
+else if(a=='copy'){try{await navigator.clipboard.writeText(d.txt);e.target.textContent='Copied'}catch(x){e.target.textContent='Copy blocked'}}
+else if(a=='re'){if(!(d.cmdr||!d.src)){e.target.textContent='No commander set';return}$('#cmd').value=d.cmdr||d.name;document.querySelector('nav [data-t=deck]').click();$('#go').click()}
+else if(a=='up'){await upgrades(i)}
+else if(a=='chk'){await deckCheck(i)}
+else if(a=='rolereset'){delete ROLE_OV[e.target.dataset.n.toLowerCase()];saveRoles();await recalcAll()}
+else if(a=='delall'){const names=[...d.cards,...(d.cmdr?[d.cmdr]:d.src?[]:[d.name])],inCol=names.filter(n=>col[n.toLowerCase()]),shared=inCol.filter(n=>decks.some((o,k)=>k!==i&&(o.cards.includes(n)||o.cmdr===n))).length;
+if(confirm('Delete "'+d.name+'" AND remove '+inCol.length+' cards from your collection (one copy of each)?'+(shared?' '+shared+' of them are also used in other saved decks.':'')+' This cannot be undone.')){inCol.forEach(n=>{const c=col[n.toLowerCase()];if(--c.qty<1)delete col[n.toLowerCase()]});save();decks.splice(i,1);openP.delete(d.name);saveDecks();renderDecks();render()}}
+else if(a=='del'&&confirm('Delete the saved deck "'+d.name+'"? Your collection is not changed.')){decks.splice(i,1);saveDecks();renderDecks();render()}};
+// Which decks use each owned card
+function usage(){const u={};decks.forEach(d=>new Set([...d.cards,...(d.cmdr?[d.cmdr]:d.src?[]:[d.name])]).forEach(n=>{(u[n.toLowerCase()]=u[n.toLowerCase()]||[]).push(d.name)}));return u}
+function inDecks(u,c){const ds=u[c.name.toLowerCase()]||[];if(!ds.length)return'<span class="mut">Free</span>';return ds.map(n=>`<span class="tag">${esc(n)}</span>`).join('')+(ds.length>c.qty?`<span class="warn">needs ${ds.length}, own ${c.qty}</span>`:'')}
+
+// Deck import (precons and pasted lists)
+async function importDeck({name,cmdr,items,src,addCol}){
+const exists=decks.some(x=>x.name===name),m=await lookup([...new Set([...items.map(i=>i.name),...(cmdr?[cmdr]:[])])]),get=n=>m[n.toLowerCase()]||m[n.split(' // ')[0].toLowerCase()],basics={},cards=[],objs=[],miss=[];
+items.forEach(it=>{const c=get(it.name);if(!c){miss.push(it.name);return}
+if(/Basic Land/.test(c.type_line))basics[c.name]=(basics[c.name]||0)+it.count;else{cards.push(c.name);objs.push(slim(c));if(addCol&&!exists)add(c,it.count)}});
+const cc=cmdr?get(cmdr):null,cs=cc?slim(cc):null;if(cc&&addCol&&!exists)add(cc,1);
+const sp=objs.filter(c=>!isLand(c)),cnt={ramp:0,draw:0,removal:0,wipe:0};sp.forEach(c=>roles(c).forEach(r=>cnt[r]++));
+const avg=sp.length?sp.reduce((s,c)=>s+c.cmc,0)/sp.length:0,nb=Object.values(basics).reduce((a,b)=>a+b,0);
+const txt=(cs?'Commander\n1 '+cs.name+'\n\n':'')+'Deck\n'+objs.map(c=>'1 '+c.name).join('\n')+'\n'+Object.entries(basics).map(([n,k])=>k+' '+n).join('\n');
+saveDeck({name,cmdr:cs?cs.name:'',src,img:cs?cs.img:(objs[0]||{}).img||'',ci:cs?cs.ci:[],cards,basics,open:cs?Math.max(0,99-cards.length-nb):0,avg,cnt,val:objs.reduce((s,c)=>s+(c.price||0),0)+(cs?cs.price:0),date:new Date().toISOString().slice(0,10),txt});
+return{miss,exists}}
+const noteFor=(r,name,col2)=>`<span class="good">${r.exists?'Updated':'Added'} "${esc(name)}".</span> ${r.exists?'It was already saved, so your collection was not changed again. ':col2?'Its cards were added to your collection. ':''}${r.miss.length?`<span class="warn">${r.miss.length} cards not matched: ${esc(r.miss.slice(0,10).join(', '))}</span>`:''}`;
+let DL=null;
+const SETS={};
+async function loadDL(){if(DL)return true;const out=$('#pres');out.textContent='Loading precon list…';
+try{const r=await fetch('https://mtgjson.com/api/v5/DeckList.json');if(!r.ok)throw 0;DL=(await r.json()).data}catch(e){out.innerHTML='<span class="warn">Could not load the precon list. The browser may be blocking mtgjson.com. Use "Add from a pasted list" below instead.</span>';return false}
+try{((await(await fetch(API+'/sets')).json()).data||[]).forEach(x=>SETS[x.code]=x.name)}catch(e){}out.textContent='';return true}
+const setName=c=>SETS[c.toLowerCase()]||c,okType=d=>!$('#pt').value||(d.type||'').includes($('#pt').value);
+function fillSets(){const by={};DL.filter(okType).forEach(d=>{(by[d.code]=by[d.code]||{code:d.code,date:d.releaseDate||'',n:0}).n++});
+$('#ps').innerHTML='<option value="">Browse by set or release…</option>'+Object.values(by).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<option value="${esc(s.code)}">${esc(setName(s.code))} (${esc(s.code)}, ${s.n} deck${s.n>1?'s':''})</option>`).join('')}
+function showDecks(list){$('#pres').innerHTML=list.length?'<table>'+list.map(d=>`<tr><td>${esc(d.name)}</td><td class="mut">${esc(setName(d.code))}, ${esc(d.releaseDate||'')}</td><td><button class="b p" data-f="${esc(d.fileName)}" data-n="${esc(d.name)}">Add to My decks</button>${decks.some(x=>x.name===d.name)?' <span class="good">Saved</span>':''}</td></tr>`).join('')+'</table>':'No precons matched.'}
+$('#pfind').onclick=async()=>{if(!await loadDL())return;fillSets();$('#ps').value='';const q=$('#pq').value.toLowerCase().trim();
+showDecks(DL.filter(d=>okType(d)&&(!q||(d.name+' '+d.code+' '+setName(d.code)).toLowerCase().includes(q))).sort((a,b)=>(b.releaseDate||'').localeCompare(a.releaseDate||'')).slice(0,30))};
+$('#ps').onchange=async e=>{const v=e.target.value;if(!v||!await loadDL())return;showDecks(DL.filter(d=>d.code===v&&okType(d)).sort((a,b)=>a.name.localeCompare(b.name)))};
+$('#pt').onchange=()=>{if(DL){fillSets();$('#pres').innerHTML=''}};
+document.querySelector('nav [data-t=mine]').addEventListener('click',()=>{if(!DL)loadDL().then(ok=>ok&&fillSets())});
+$('#pq').onkeydown=e=>{if(e.key=='Enter')$('#pfind').click()};
+$('#pres').onclick=async e=>{const f=e.target.dataset.f;if(!f)return;const b=e.target;b.disabled=true;b.textContent='Adding…';
+try{const r=await fetch('https://mtgjson.com/api/v5/decks/'+f+'.json');if(!r.ok)throw 0;const d=(await r.json()).data,cm=d.commander||[],name=b.dataset.n,ac=$('#padd').checked;
+const res=await importDeck({name,cmdr:cm[0]&&cm[0].name,items:(d.mainBoard||[]).concat(cm.slice(1)).map(c=>({name:c.name,count:c.count||1})),src:'Precon '+d.code,addCol:ac});
+b.textContent=res.exists?'Updated':'Added';b.disabled=false;$('#pnote').innerHTML=noteFor(res,name,ac)}catch(x){b.textContent='Failed, try again';b.disabled=false}};
+$('#pimp').onclick=async()=>{const name=$('#pname').value.trim()||'Imported deck';let cmdr='',sec='';const items=[];
+$('#ptxt').value.split('\n').forEach(l=>{l=l.trim();if(!l||l.startsWith('//'))return;if(/^(commander|deck|main(board)?|sideboard|companion|maybeboard)\s*:?$/i.test(l)){sec=l.toLowerCase().replace(':','').trim();return}
+const m=l.match(/^(\d+)x?\s+(.+?)(?:\s+\([A-Za-z0-9]+\).*)?$/);if(!m||/^(sideboard|maybeboard|companion)/.test(sec))return;if(sec=='commander'&&!cmdr)cmdr=m[2].trim();else items.push({name:m[2].trim(),count:+m[1]})});
+if(!items.length){$('#pnote2').innerHTML='<span class="warn">No cards found. Use one card per line, like "1 Sol Ring".</span>';return}
+$('#pnote2').textContent='Matching cards on Scryfall…';
+try{const ac=$('#padd2').checked,res=await importDeck({name,cmdr,items,src:'Pasted list',addCol:ac});$('#pnote2').innerHTML=noteFor(res,name,ac)}catch(e){$('#pnote2').innerHTML='<span class="warn">Could not reach Scryfall. Try again.</span>'}};
+// Deck editing
+const openP=new Set(),cache={};
+function panel(d,i){const cm=d.cmdr||(d.src?'':d.name),ids=new Set(d.ci||[]);
+const off=n=>{const c=cache[n.toLowerCase()]||col[n.toLowerCase()];return cm&&c&&c.ci&&!c.ci.every(x=>ids.has(x))};
+return `<div class="row"><input id="rn${i}" value="${esc(d.name)}" style="flex:1;min-width:180px" aria-label="Deck name"><button class="b" data-a="rename" data-i="${i}">Rename</button></div>
+<p>Commander: ${cm?`<b>${esc(cm)}</b>`:'<span class="mut">none set. Choose a card below and press Set as Commander.</span>'}</p>
+<div class="row"><input id="ad${i}" list="ac" placeholder="Add a card to this deck" style="flex:1;min-width:180px"><button class="b p" data-a="addc" data-i="${i}">Add card</button></div><div id="em${i}" class="mut"></div>
+<table>${d.cards.map((n,j)=>`<tr><td><button class="lnk" data-lb="${esc(n)}">${esc(n)}</button>${off(n)?' <span class="warn">Outside commander colours</span>':''}</td><td class="${col[n.toLowerCase()]?'good':'warn'}">${col[n.toLowerCase()]?'Owned':'Not in archive'}</td><td>${roleBoxes(n,i)}</td><td><button class="b" data-a="setcmd" data-i="${i}" data-j="${j}">Set as Commander</button> <button class="b" data-a="rm" data-i="${i}" data-j="${j}">Remove</button></td></tr>`).join('')}
+${Object.entries(d.basics).map(([n,k])=>`<tr><td>${k} ${esc(n)}</td><td class="mut">Basic</td><td></td><td><button class="b" data-a="bm" data-i="${i}" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">-</button> <button class="b" data-a="bp" data-i="${i}" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></td></tr>`).join('')}</table>`}
+async function getSlim(n){const k=n.toLowerCase();if(cache[k])return cache[k];const c=col[k];if(c&&c.type){cache[k]=c;return c}
+const r=await fetch(API+'/cards/named?exact='+encodeURIComponent(n));if(!r.ok)return null;const s=slim(await r.json());cache[k]=s;return s}
+async function recalc(d){const need=[...d.cards,...(d.cmdr?[d.cmdr]:[])].filter(n=>{const k=n.toLowerCase();return!cache[k]&&!(col[k]&&col[k].type)});
+if(need.length){const m=await lookup(need);need.forEach(n=>{const c=m[n.toLowerCase()]||m[n.split(' // ')[0].toLowerCase()];if(c)cache[n.toLowerCase()]=slim(c)})}
+const g=n=>cache[n.toLowerCase()]||col[n.toLowerCase()],objs=d.cards.map(g).filter(Boolean),sp=objs.filter(c=>!isLand(c)),cnt={ramp:0,draw:0,removal:0,wipe:0};
+sp.forEach(c=>roles(c).forEach(r=>cnt[r]++));d.cnt=cnt;d.avg=sp.length?sp.reduce((s,c)=>s+c.cmc,0)/sp.length:0;
+const cs=d.cmdr?g(d.cmdr):null,nb=Object.values(d.basics).reduce((a,b)=>a+b,0);
+d.val=objs.reduce((s,c)=>s+(c.price||0),0)+(cs?cs.price||0:0);d.open=d.cmdr?99-d.cards.length-nb:0;
+d.txt=(d.cmdr?'Commander\n1 '+d.cmdr+'\n\n':'')+'Deck\n'+d.cards.map(n=>'1 '+n).join('\n')+'\n'+Object.entries(d.basics).map(([n,k])=>k+' '+n).join('\n')}
+async function editDeck(a,i,t){const d=decks[i],j=+t.dataset.j,msg=s=>{const m=$('#em'+i);if(m)m.innerHTML=s},rename=v=>{const was=d.name;d.name=v;if(openP.delete(was))openP.add(v)};
+if(a=='rename'){const v=$('#rn'+i).value.trim();if(!v||v===d.name)return;if(decks.some((x,k)=>k!==i&&x.name===v)){msg('<span class="warn">Another deck already has that name.</span>');return}
+if(!d.cmdr&&!d.src)d.cmdr=d.name;rename(v)}
+else if(a=='rm')d.cards.splice(j,1);
+else if(a=='bm'){const n=t.dataset.n;if(--d.basics[n]<1)delete d.basics[n]}
+else if(a=='bp')d.basics[t.dataset.n]++;
+else if(a=='addc'){const v=$('#ad'+i).value.trim();if(!v)return;msg('Searching…');
+const r=await fetch(API+'/cards/named?fuzzy='+encodeURIComponent(v));if(!r.ok){msg('<span class="warn">No card matched "'+esc(v)+'". Check the spelling.</span>');return}
+const c=await r.json();cache[c.name.toLowerCase()]=slim(c);
+if(/Basic Land/.test(c.type_line))d.basics[c.name]=(d.basics[c.name]||0)+1;
+else if(d.cards.includes(c.name)||d.cmdr===c.name){msg('<span class="warn">'+esc(c.name)+' is already in this deck.</span>');return}else d.cards.push(c.name)}
+else if(a=='setcmd'){const n=d.cards[j];msg('Setting commander…');const s=await getSlim(n);if(!s){msg('<span class="warn">Could not load that card from Scryfall. Try again.</span>');return}
+const old=d.cmdr||(d.src?'':d.name);d.cards.splice(j,1);if(old&&old!==s.name)d.cards.push(old);
+if(old&&d.name===old&&!decks.some((x,k)=>k!==i&&x.name===s.name))rename(s.name);
+d.cmdr=s.name;d.img=s.img;d.ci=s.ci||[]}
+try{await recalc(d)}catch(e){}
+saveDecks();renderDecks();render()}
+$('#dlist').oninput=e=>{if(!/^ad\d+$/.test(e.target.id)||e.target.value.length<3)return;clearTimeout(tm);tm=setTimeout(async()=>{try{const j=await(await fetch(API+'/cards/autocomplete?q='+encodeURIComponent(e.target.value))).json();$('#ac').innerHTML=(j.data||[]).map(n=>`<option value="${esc(n)}">`).join('')}catch(x){}},250)};
+// Colour filter
+function getCols(){return{s:[...document.querySelectorAll('#cf input:checked')].map(x=>x.value),m:$('#cm').value}}
+function colOK(c,{s,m}){if(!s.length)return true;if(!c.ci)return false;const want=s.filter(x=>x!='C'),ci=c.ci;if(s.includes('C')&&!ci.length)return true;if(!want.length)return false;
+if(m=='has')return want.every(x=>ci.includes(x));if(m=='exact')return ci.length==want.length&&want.every(x=>ci.includes(x));return ci.every(x=>want.includes(x))}
+$('#cf').onchange=render;$('#cx').onclick=()=>{document.querySelectorAll('#cf input').forEach(x=>x.checked=false);render()};
+
+// Partial-name search
+const sugRes={};
+async function suggest(v,eid,iid){const el=$(eid||'#sug');iid=iid||'#nm';v=v.trim();if(v.length<2){el.innerHTML='';return}
+const q=v.split(/\s+/).map(w=>w.replace(/[^\w'-]/g,'')).filter(Boolean).map(w=>'name:'+w).join(' ');
+try{const r=await fetch(API+'/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(q));if(v!==$(iid).value.trim())return;
+if(!r.ok){el.innerHTML='<p class="mut">No cards match "'+esc(v)+'".</p>';return}
+const j=await r.json(),top=j.data.slice(0,12);top.forEach(c=>sugRes[c.id]=c);
+el.innerHTML=top.map(c=>{const s=slim(c);return `<div class="row" style="border-bottom:1px solid var(--ln)"><img src="${esc(s.img)}" alt="" style="width:44px;border-radius:3px"><div style="flex:1;min-width:160px"><b>${esc(s.name)}</b>${(col[s.name.toLowerCase()]||{}).qty?` <span class="tag">you own ${col[s.name.toLowerCase()].qty}</span>`:''}<br><span class="mut">${esc(s.type)}${s.price?', $'+s.price.toFixed(2):''}</span></div><button class="b p" data-id="${c.id}">Add</button></div>`}).join('')+(j.total_cards>12?`<p class="mut">Showing 12 of ${j.total_cards}. Type more of the name to narrow it down.</p>`:'')}catch(e){el.innerHTML='<p class="warn">Could not reach Scryfall.</p>'}}
+$('#sug').onclick=e=>{const id=e.target.dataset.id;if(!id)return;add(sugRes[id],+$('#q').value||1);render();e.target.textContent='Added';e.target.classList.remove('p')};
+
+// Upgrades for saved decks: owned cards vs purchases
+async function upgrades(i){const d=decks[i],el=$('#up'+i);FMT=d.fmt||'commander';el.hidden=false;
+if(!d.cmdr){el.innerHTML='<p class="warn">Set a commander first: View and edit, then Set as Commander on a card.</p>';return}
+el.innerHTML='<p class="mut">Checking your collection and EDHREC…</p>';
+const bud=$('#bud').checked,cap=+$('#cap').value||3,rec={};
+try{const r=await fetch('https://json.edhrec.com/pages/commanders/'+slug(d.cmdr)+'.json');if(r.ok)((await r.json()).container.json_dict.cardlists||[]).forEach(l=>l.cardviews.forEach(c=>{const inc=c.potential_decks?c.num_decks/c.potential_decks:0;if(!rec[c.name]||rec[c.name].inc<inc)rec[c.name]={name:c.name,inc,syn:c.synergy||0,hdr:l.header}}))}catch(e){}
+const ok=Object.keys(rec).length>0;try{await recalc(d)}catch(e){}
+const g=n=>cache[n.toLowerCase()]||col[n.toLowerCase()],ids=d.ci||[],inDeck=new Set([...d.cards,d.cmdr].map(n=>n.toLowerCase())),U=usage();
+const score=c=>{const r=rec[c.name];return r?r.inc+Math.max(0,r.syn)*.3:(c.rank?.05*(1-Math.min(c.rank,30000)/30000):0)};
+await loadGC();const st=gcState(d.cards.map(g).filter(Boolean));
+const cnt=d.cnt,gaps=Object.keys(TARGET).filter(r=>cnt[r]<TARGET[r]),needs=c=>roles(c).some(r=>gaps.includes(r));
+const cuts=d.cards.map(g).filter(c=>c&&!isLand(c)).sort((a,b)=>score(a)-score(b)).slice(0,10);
+const cand0=Object.values(col).filter(c=>c.type&&c.ci&&c.ci.every(x=>ids.includes(x))&&!inDeck.has(c.name.toLowerCase())&&!isBasic(c)&&fOK(c));
+const owned=cand0.filter(c=>!isLand(c)&&gcOK(c,st)).sort((a,b)=>(needs(b)-needs(a))||score(b)-score(a)).slice(0,10),ownedL=cand0.filter(c=>isLand(c)&&gcOK(c,st)).sort((a,b)=>score(b)-score(a)).slice(0,5),landCuts=d.cards.map(g).filter(c=>c&&isLand(c)&&!isBasic(c)).sort((a,b)=>score(a)-score(b));
+let buy=[],landBuy=[];if(ok){const cand=pickCand(Object.values(rec).filter(c=>!col[c.name.toLowerCase()]&&!inDeck.has(c.name.toLowerCase())&&!/^(Plains|Island|Swamp|Mountain|Forest|Wastes)$/.test(c.name)).sort((a,b)=>b.inc-a.inc),bud?120:45),m=await lookup(cand.map(c=>c.name));
+buy=cand.map(c=>{const s=m[c.name.toLowerCase()];return s?{...c,...slim(s),rl:roles(slim(s))}:null}).filter(c=>c&&c.ci.every(x=>ids.includes(x))&&fOK(c)&&(!bud||(c.price>0&&c.price<=cap))&&gcOK(c,st));
+buy.sort((a,b)=>(b.rl.some(r=>gaps.includes(r))-a.rl.some(r=>gaps.includes(r)))||b.inc-a.inc);landBuy=buy.filter(isLand).slice(0,6);buy=buy.filter(c=>!isLand(c)).slice(0,12)}
+const tag=rl=>rl.map(r=>`<span class="tag">${r}${gaps.includes(r)?' (needed)':''}</span>`).join(''),gp=gaps.length?'Role gaps: '+gaps.map(r=>`${r} ${cnt[r]}/${TARGET[r]}`).join(', ')+'.':'No role gaps against the usual targets.';
+WSRC=d.name;el.innerHTML=`<div class="box"><h3>Upgrades from your collection</h3><p class="mut">${gp} Cards you own that are not in this deck. Spells are compared with your weakest spells, and lands with your weakest lands.${ok?'':' EDHREC could not be reached, so these are ranked by Scryfall popularity.'}</p>${owned.length||ownedL.length?`${owned.length?`<h4>Spells</h4>${swapRows(owned,cuts,score,U,gaps,rec)}`:''}${ownedL.length?`<h4>Lands</h4>${swapRows(ownedL,landCuts,score,U,gaps,rec)}`:''}`:'<p class="mut">You do not own any other on-colour cards.</p>'}</div>
+<div class="box"><h3>Potential purchases</h3>${ok?(buy.length?`<p class="mut">${bud?`Budget mode: only cards up to US$${cap.toFixed(2)}. `:''}Popular with this commander and not in your collection.</p><table><tr><th>Card</th><th>In decks</th><th>Role</th><th>Price</th></tr>${buy.map(c=>`<tr><td>${esc(c.name)}${gcTag(c)} ${wbtn(c)}</td><td>${Math.round(c.inc*100)}%</td><td>${isLand(c)?'<span class="tag">land</span>':''}${tag(c.rl)}</td><td>${c.price?'$'+c.price.toFixed(2):'n/a'}</td></tr>`).join('')}</table>`:'<p class="mut">No matching cards found.</p>'):'<p class="warn">EDHREC could not be reached from the browser, so purchase suggestions are unavailable.</p>'}</div>
+<div class="box"><h3>Lands to buy</h3>${ok?landsBuyHTML(landBuy,bud,cap):'<p class="warn">EDHREC could not be reached, so land suggestions are unavailable.</p>'}</div>`}
+function swapRows(list,cutList,score,U,gaps,rec){return `<table><tr><th>Card</th><th>In decks</th><th>Role</th><th>Swap for</th></tr>${list.map((c,k)=>{const cu=cutList[k],good=cu&&(score(c)>score(cu)||roles(c).some(r=>gaps.includes(r)));
+return `<tr><td>${esc(c.name)}${gcTag(c)}${(U[c.name.toLowerCase()]||[]).map(n=>` <span class="tag">in ${esc(n)}</span>`).join('')}</td><td>${rec[c.name]?Math.round(rec[c.name].inc*100)+'%':'n/a'}</td><td>${isLand(c)?'<span class="tag">land</span>':roles(c).map(r=>`<span class="tag">${r}${gaps.includes(r)?' (needed)':''}</span>`).join('')}</td><td>${good?esc(cu.name):'<span class="mut">No clear swap</span>'}</td></tr>`}).join('')}</table>`}
+function pickCand(all,n){const top=all.slice(0,n);return top.concat(all.filter(c=>c.hdr=='Lands'&&!top.includes(c)).slice(0,12))}
+function landsBuyHTML(list,bud,cap){return list.length?`<p class="mut">${bud?`Budget mode: up to US$${cap.toFixed(2)}. `:''}Lands that are popular with this commander and not in your collection. Compare them with your weakest lands in the upgrades list.</p><div class="wrap"><table><tr><th>Land</th><th>In decks</th><th>Price</th></tr>${list.map(c=>`<tr><td>${esc(c.name)}${gcTag(c)} ${wbtn(c)}</td><td>${Math.round(c.inc*100)}%</td><td>${c.price?'$'+c.price.toFixed(2):'n/a'}</td></tr>`).join('')}</table></div>`:'<p class="mut">No land suggestions found.</p>'}
+// Copies: printing, foil, language, condition
+let editing=null;const PR={},CONDS=['NM','LP','MP','HP','DMG'],LANGS=['en','ja','de','fr','es','it','pt','ko','ru','zhs','zht'],LN={english:'en',japanese:'ja',german:'de',french:'fr',spanish:'es',italian:'it',portuguese:'pt',korean:'ko',russian:'ru','chinese simplified':'zhs','chinese traditional':'zht'};
+function normLang(v){v=(v||'').trim().toLowerCase();return LN[v]||(LANGS.includes(v)?v:'en')}
+function normCond(v){v=(v||'').trim().toLowerCase().replace(/_/g,' ');if(/^(lp|light|slightly)/.test(v))return'LP';if(/^(mp|moderate)/.test(v))return'MP';if(/^(hp|heav)/.test(v))return'HP';if(/^(dmg|damag|poor)/.test(v))return'DMG';return'NM'}
+function addCopy(c,g){const m=c.copies.find(x=>x.set===g.set&&x.cn===g.cn&&x.foil===g.foil&&x.lang===g.lang&&x.cond===g.cond);if(m)m.n+=g.n;else c.copies.push(g)}
+function sync(c){c.copies=c.copies||[];const s=c.copies.reduce((a,g)=>a+g.n,0);
+if(s<c.qty){const d=c.qty-s,m=c.copies.find(g=>!g.foil&&g.lang=='en'&&g.cond=='NM'&&g.set===(c.set||''));if(m)m.n+=d;else c.copies.push({set:c.set||'',cn:c.cn||'',foil:false,lang:'en',cond:'NM',n:d,price:null})}
+else if(s>c.qty){let x=s-c.qty;for(let k=c.copies.length-1;k>=0&&x>0;k--){const t=Math.min(x,c.copies[k].n);c.copies[k].n-=t;x-=t}c.copies=c.copies.filter(g=>g.n>0)}}
+const valueOf=c=>(c.copies||[]).reduce((s,g)=>s+g.n*((g.price??c.price)||0),0);
+const sumCopies=c=>(c.copies||[]).map(g=>`${g.n}× ${g.set?esc(g.set.toUpperCase()):'?'}${g.foil?' foil':''} ${esc(g.cond)}${g.lang!='en'?' '+esc(g.lang):''}`).join('; ');
+async function loadPrints(name){if(PR[name])return;try{const r=await fetch(API+'/cards/search?unique=prints&order=released&q='+encodeURIComponent('!"'+name+'"'));if(!r.ok){PR[name]=[];render();return}
+PR[name]=(await r.json()).data.map(x=>({set:x.set,cn:x.collector_number,label:`${x.set_name} (${x.set.toUpperCase()}) #${x.collector_number}`,p:parseFloat(x.prices.usd)||null,pf:parseFloat(x.prices.usd_foil)||null}));render()}catch(e){}}
+function printOpts(g,pr){const cur=g.set+'|'+g.cn,o=pr.map(p=>`<option value="${esc(p.set+'|'+p.cn)}" ${p.set+'|'+p.cn===cur?'selected':''}>${esc(p.label)}</option>`);
+if(!pr.some(p=>p.set+'|'+p.cn===cur))o.unshift(`<option value="${esc(cur)}" selected>${g.set?esc(g.set.toUpperCase())+(g.cn?' #'+esc(g.cn):''):'Printing not set'}</option>`);return o.join('')}
+function editorRow(c){const k=esc(c.name),pr=PR[c.name]||[],at=(i,f)=>`data-k="${k}" data-g="${i}" data-f="${f}"`;
+return `<tr><td colspan="8" style="background:var(--pn2)"><div class="mut">Copies of ${k}. Each line is a group of identical copies.${PR[c.name]?(pr.length?'':' Printing list unavailable for this card.'):' Loading printings…'}</div><table>${c.copies.map((g,i)=>`<tr><td><input type="number" min="1" value="${g.n}" style="width:64px" ${at(i,'n')} aria-label="Quantity"></td><td><select ${at(i,'print')} style="max-width:260px" aria-label="Printing">${printOpts(g,pr)}</select></td><td><label><input type="checkbox" ${at(i,'foil')} ${g.foil?'checked':''}> Foil</label></td><td><select ${at(i,'lang')} aria-label="Language">${LANGS.map(l=>`<option ${l==g.lang?'selected':''}>${l}</option>`).join('')}</select></td><td><select ${at(i,'cond')} aria-label="Condition">${CONDS.map(l=>`<option ${l==g.cond?'selected':''}>${l}</option>`).join('')}</select></td><td>${g.price?'$'+g.price.toFixed(2):''}</td><td>${c.copies.length>1?`<button class="b" data-k="${k}" data-gr="${i}">Remove group</button>`:''}</td></tr>`).join('')}</table><button class="b" data-k="${k}" data-ga="1">Add another group</button></td></tr>`}
+$('#rows').onchange=e=>{const t=e.target,D=t.dataset;if(D.f===undefined)return;const c=col[D.k.toLowerCase()],g=c.copies[+D.g],reprice=()=>{const p=(PR[c.name]||[]).find(x=>x.set===g.set&&x.cn===g.cn);g.price=p?(g.foil?p.pf:p.p):null};
+if(D.f=='n'){g.n=Math.max(1,parseInt(t.value)||1);c.qty=c.copies.reduce((a,x)=>a+x.n,0)}
+else if(D.f=='foil'){g.foil=t.checked;reprice()}
+else if(D.f=='print'){const [s,cn]=t.value.split('|');g.set=s;g.cn=cn;reprice()}
+else g[D.f]=t.value;save();render()};
+async function fixPrices(list){for(let i=0;i<list.length;i+=75){const part=list.slice(i,i+75);try{const r=await fetch(API+'/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:part.map(x=>({set:x.g.set,collector_number:x.g.cn}))})});
+((await r.json()).data||[]).forEach(d=>part.filter(x=>x.g.set===d.set&&x.g.cn===d.collector_number).forEach(x=>{x.g.price=parseFloat(x.g.foil?d.prices.usd_foil:d.prices.usd)||null}))}catch(e){}await sleep(110)}}
+
+// Backup and restore
+function backupData(){Object.values(col).forEach(sync);return{app:'grimoire',version:2,exported:new Date().toISOString(),collection:col,decks,roles:ROLE_OV,wish}}
+function downloadBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(backupData())],{type:'application/json'}));a.download='grimoire-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();try{localStorage.setItem('grimoire_lastbackup',String(Date.now()))}catch(e){}bkStatus()}
+function bkStatus(){let t=0;try{t=+localStorage.getItem('grimoire_lastbackup')||0}catch(e){}const el=$('#bk'),bi=$('#bkinfo');if(!el)return;
+if(!Object.keys(col).length&&!decks.length){el.textContent='';if(bi)bi.textContent='';return}
+const days=t?Math.floor((Date.now()-t)/864e5):null;el.className=(days===null||days>30)?'warn':'mut';el.textContent=days===null?'No backup yet':days===0?'Backed up today':'Last backup '+days+' days ago';if(bi)bi.textContent=el.textContent}
+$('#bk1').onclick=$('#bkb').onclick=downloadBackup;
+$('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const out=$('#rinfo');let j;try{j=JSON.parse(await f.text())}catch(x){out.innerHTML='<span class="warn">That file is not valid JSON.</span>';return}
+if(j.app!=='grimoire'||!j.collection||!Array.isArray(j.decks)){out.innerHTML='<span class="warn">That does not look like a Grimoire backup.</span>';return}
+const nc=Object.keys(j.collection).length;
+if($('#rm').value=='replace'){if(!confirm('Replace your current archive ('+Object.keys(col).length+' cards, '+decks.length+' decks) with the backup ('+nc+' cards, '+j.decks.length+' decks)?'))return;col=j.collection;decks=j.decks;wish=j.wish||[];out.innerHTML=`<span class="good">Restored ${nc} cards and ${j.decks.length} decks.</span>`}
+else{let ac=0,ad=0;Object.entries(j.collection).forEach(([k,c])=>{if(!col[k]){col[k]=c;ac++}});j.decks.forEach(d=>{if(!decks.some(x=>x.name===d.name)){decks.push(d);ad++}});(j.wish||[]).forEach(w=>{if(!wish.some(x=>x.name===w.name))wish.push(w)});out.innerHTML=`<span class="good">Merged: ${ac} new cards and ${ad} new decks added. Cards and decks you already had were left unchanged.</span>`}
+if(j.roles){Object.assign(ROLE_OV,j.roles);saveRoles()}saveWish();renderWish();save();saveDecks();renderDecks();render();e.target.value=''};
+// Manual role tags
+function roleBoxes(n,i){const o=cache[n.toLowerCase()]||col[n.toLowerCase()];if(!o||!o.type||isLand(o))return'';const eff=roles(o),ov=ROLE_OV[n.toLowerCase()];
+return['ramp','draw','removal','wipe'].map(r=>`<label class="mut"><input type="checkbox" data-a="role" data-r="${r}" data-n="${esc(n)}" ${eff.includes(r)?'checked':''}> ${r}</label>`).join(' ')+(ov?` <button class="b" data-a="rolereset" data-i="${i}" data-n="${esc(n)}">Auto</button>`:'')}
+async function recalcAll(){for(const d of decks){try{await recalc(d)}catch(e){}}saveDecks();renderDecks();render()}
+$('#dlist').onchange=async e=>{const t=e.target;if(t.dataset.a!=='role')return;ROLE_OV[t.dataset.n.toLowerCase()]=[...t.closest('tr').querySelectorAll('input[data-a=role]:checked')].map(x=>x.dataset.r);saveRoles();await recalcAll()};
+
+// Power level (Commander brackets), rules and mana base checks
+let GC=new Set();const BN={1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited'};
+async function loadGC(){if(GC.size)return;try{const s=localStorage.getItem('grimoire_gc'),t=+localStorage.getItem('grimoire_gc_t')||0;if(s&&Date.now()-t<6048e5){GC=new Set(JSON.parse(s));return}}catch(e){}
+for(const q of['is:gamechanger','is:game-changer']){try{const r=await fetch(API+'/cards/search?unique=cards&q='+encodeURIComponent(q));if(!r.ok)continue;GC=new Set((await r.json()).data.map(c=>c.name));try{localStorage.setItem('grimoire_gc',JSON.stringify([...GC]));localStorage.setItem('grimoire_gc_t',String(Date.now()))}catch(e){}return}catch(e){}}}
+const MLD_N=new Set(['Armageddon','Ravages of War','Catastrophe','Jokulhaups','Obliterate','Decree of Annihilation','Wildfire','Devastation','Apocalypse','Ruination','Cataclysm','Impending Disaster','Sunder','Winter Orb','Stasis','Blood Moon','Magus of the Moon','Back to Basics','Static Orb','Tangle Wire','Rising Waters','Thoughts of Ruin','Global Ruin','Balancing Act','Acid Rain','Boom // Bust']);
+const oc=c=>(c.oracle||'').replace(/\([^)]*\)/g,'');
+const isMLD=c=>MLD_N.has(c.name)||/destroy (all|each) lands?|exile (all|each) lands?|each player sacrifices [^.]*\blands?\b|sacrifice all lands|can't untap more than one land|lands? you control don't untap|all lands (are|become)/i.test(oc(c));
+const isXT=c=>/(take|takes) (an|one|two|three|x|\d+) extra turns?|extra turn after this one/i.test(oc(c));
+const isTutor=c=>!isLand(c)&&/search your library for (a|an|up to \w+|any number of|x) (?![^.]*\bbasic\b)(?![^.]*\bland\b)[^.]*card/i.test(oc(c));
+const isFM=c=>GC.has(c.name)&&/\badds? (\{|one mana|two mana|three mana|an amount)/i.test(oc(c))&&/Artifact|Land/.test(c.type||'');
+const gcTag=c=>GC.has(c.name)?' <span class="tag warn">Game Changer</span>':'';
+function gcState(cards){let g=0,f=0,e=0;cards.forEach(c=>{if(GC.has(c.name)){g++;if(isFM(c))f++}if(isXT(c))e++});return{g,f,e}}
+function gcOK(c,st){const tb=($('#tb')||{}).value;if(!tb)return true;const n=+tb;if(isMLD(c)&&n<5)return false;if(isXT(c)&&n<4&&st.e>=1)return false;if(!GC.has(c.name))return true;
+if(n<=3&&isFM(c))return false;if(n==4&&isFM(c)&&st.f>=3)return false;return st.g+1<=(n<=2?0:n==3?3:n==4?6:99)}
+function take(list,limit,st){const out=[];for(const c of list){if(out.length>=limit)break;if(!gcOK(c,st))continue;out.push(c);if(GC.has(c.name)){st.g++;if(isFM(c))st.f++}if(isXT(c))st.e++}return out}
+function bracketEst(cards){const g=cards.filter(c=>GC.has(c.name)),f=g.filter(isFM),m=cards.filter(isMLD),e=cards.filter(isXT),t=cards.filter(isTutor),why=[];let b=2;
+if(g.length)b=3;if(g.length>3){b=Math.max(b,4);why.push(`${g.length} Game Changers (Bracket 3 allows up to 3)`)}
+if(f.length){b=Math.max(b,4);why.push(`${f.length} fast-mana Game Changer${f.length>1?'s':''} (not allowed in Bracket 3)`)}
+if(e.length>1){b=Math.max(b,4);why.push(`${e.length} extra-turn cards (Brackets 1 to 3 allow no intent to take multiple extra turns)`)}
+if(g.length>6||f.length>3){b=5;why.push('Over the Bracket 4 limits (six Game Changers, three of them fast mana)')}
+if(m.length){b=5;why.push(`${m.length} mass land denial card${m.length>1?'s':''} (not allowed below Bracket 5)`)}
+if(g.length&&!why.length)why.push(`${g.length} Game Changer${g.length>1?'s':''} (Bracket 3 allows up to 3)`);return{b,g,f,m,e,t,why}}
+async function ensureData(objs){const need=[...new Set(objs.filter(c=>c&&(c.mana===undefined||c.lg===undefined)).map(c=>c.name))];if(!need.length)return;
+try{const m=await lookup(need);objs.forEach(c=>{if(!c||(c.mana!==undefined&&c.lg!==undefined))return;const s=m[c.name.toLowerCase()]||m[c.name.split(' // ')[0].toLowerCase()];
+if(s){const x=slim(s);if(c.mana===undefined){c.mana=x.mana;c.prod=x.prod}c.lg=x.lg;if(!c.legal)c.legal=x.legal}else{if(c.mana===undefined)c.mana='';c.lg=''}})}catch(e){}save()}
+function rulesHTML(cmd,cards,basics,unknown){const L=[],bad=t=>L.push(`<li class="warn">${t}</li>`),ok=t=>L.push(`<li class="good">${t}</li>`),nb=Object.values(basics).reduce((a,b)=>a+b,0),total=cards.length+nb+1+unknown;
+total==100?ok('100 cards including the commander.'):bad(`${total} cards including the commander (a Commander deck has exactly 100).`);
+(/Legendary/.test(cmd.type||'')&&/Creature/.test(cmd.type||''))||/can be your commander/i.test(cmd.oracle||'')?ok('The commander is eligible (legendary creature or can be your commander).'):bad('The commander may not be eligible: it is not a legendary creature.');
+if(cmd.legal=='banned'||cmd.legal=='not_legal')bad(`The commander is ${cmd.legal.replace('_',' ')} in Commander.`);
+const cnt={};cards.forEach(c=>cnt[c.name]=(cnt[c.name]||0)+1);const dup=Object.keys(cnt).filter(n=>cnt[n]>1&&!/any number of cards named|up to \w+ cards named/i.test((cards.find(c=>c.name==n)||{}).oracle||''));
+dup.length?bad('Duplicates (singleton rule): '+dup.map(esc).join(', ')):ok('No duplicate cards.');
+const off=cards.filter(c=>c.ci&&!c.ci.every(x=>cmd.ci.includes(x)));off.length?bad('Outside the commander\'s colour identity: '+off.map(c=>esc(c.name)).join(', ')):ok('Every card fits the commander\'s colour identity.');
+const ban=cards.filter(c=>c.legal=='banned'),nl=cards.filter(c=>c.legal=='not_legal');ban.length?bad('Banned in Commander: '+ban.map(c=>esc(c.name)).join(', ')):0;nl.length?bad('Not legal in Commander: '+nl.map(c=>esc(c.name)).join(', ')):0;
+if(!ban.length&&!nl.length)ok('No banned or illegal cards found.');if(unknown)L.push(`<li class="mut">${unknown} card${unknown>1?'s':''} could not be checked because the data is missing.</li>`);return`<ul>${L.join('')}</ul>`}
+function manaHTML(cmd,cards,basics){const ci=cmd.ci||[];if(!ci.length)return'<p class="mut">Colourless commander, so there are no coloured requirements to check.</p>';
+const COL=['W','U','B','R','G'],NAME={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'},BM={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'},z=()=>({W:0,U:0,B:0,R:0,G:0}),pips=z(),src=z(),oth=z();
+[cmd,...cards].forEach(c=>{if(isLand(c))return;((c.mana||'').match(/\{[^}]+\}/g)||[]).forEach(s=>{const k=s.slice(1,-1).split('/').filter(x=>COL.includes(x));k.forEach(x=>pips[x]+=1/k.length)})});
+let lands=0,cl=0;Object.entries(basics).forEach(([n,k])=>{lands+=k;const x=BM[n.replace('Snow-Covered ','')];if(x)src[x]+=k});
+cards.forEach(c=>{const p=(c.prod||[]).filter(x=>COL.includes(x));if(isLand(c)){lands++;p.forEach(x=>src[x]++);if(!p.length&&!/search your library/i.test(c.oracle||''))cl++}else p.forEach(x=>oth[x]++)});
+const P=COL.reduce((s,x)=>s+pips[x],0),rows=COL.filter(x=>pips[x]>0||ci.includes(x)).map(x=>{const sh=P?pips[x]/P:0,need=pips[x]?Math.max(sh<.1?6:8,Math.round(lands*sh*1.25)):0;
+return`<tr><td>${NAME[x]}</td><td>${Math.round(pips[x])} (${Math.round(sh*100)}%)</td><td>${src[x]}${oth[x]?` <span class="mut">+${oth[x]} non-land</span>`:''}</td><td>${need||'n/a'}</td><td>${!need?'<span class="mut">No pips</span>':src[x]>=need?'<span class="good">OK</span>':`<span class="warn">Add about ${need-src[x]} more</span>`}</td></tr>`}).join('');
+const notes=[];if(lands<35)notes.push(`Only ${lands} lands. Most Commander decks play 36 to 38 unless they have a lot of ramp.`);if(lands>40)notes.push(`${lands} lands is high.`);if(cl>4&&ci.length>=3)notes.push(`${cl} lands make no coloured mana, which can hurt in ${ci.length} colours.`);
+return`<table><tr><th>Colour</th><th>Pips in spells</th><th>Land sources</th><th>Suggested minimum</th><th></th></tr>${rows}</table><p class="mut">${lands} lands counted. The minimum is a rule of thumb based on each colour's share of coloured mana symbols, and does not count fetch lands or cost reducers.</p>${notes.map(n=>`<p class="warn">${n}</p>`).join('')}`}
+function checkHTML(cmd,cards,basics,unknown){const br=bracketEst([cmd,...cards]),nm=l=>l.length?l.map(c=>esc(c.name)).join(', '):'<span class="mut">None</span>';
+return`<div class="box"><h3>Commander rules check</h3>${rulesHTML(cmd,cards,basics,unknown)}</div>
+<div class="box"><h3>Format legality</h3>${legalHTML(cmd,cards)}</div>
+<div class="box"><h3>Power level: ${br.b==2?'Bracket 1 or 2 (Exhibition or Battlecruiser)':'Bracket '+br.b+' ('+BN[br.b]+') or higher'}</h3><p class="mut">The lowest bracket this list can sit in, estimated from the Commander brackets announced on 14 December 2026 (beta). Check the official rules and talk to your table.</p>
+${GC.size?'':'<p class="warn">The Game Changers list could not be loaded from Scryfall, so this estimate may be too low.</p>'}<ul>${br.why.length?br.why.map(w=>`<li>${w}</li>`).join(''):'<li class="good">No Game Changers, mass land denial or multiple extra-turn cards found.</li>'}</ul>
+<table><tr><th>Check</th><th>Found</th><th>Cards</th></tr><tr><td>Game Changers</td><td>${br.g.length}</td><td>${br.g.length?br.g.map(c=>esc(c.name)+(isFM(c)?' (fast mana)':'')).join(', '):nm([])}</td></tr><tr><td>Mass land denial</td><td>${br.m.length}</td><td>${nm(br.m)}</td></tr><tr><td>Extra-turn cards</td><td>${br.e.length}</td><td>${nm(br.e)}</td></tr><tr><td>Tutors (not for lands)</td><td>${br.t.length}</td><td>${nm(br.t)}</td></tr></table>
+<p class="mut">Detection of mass land denial, extra turns and tutors is based on card text and is an estimate. Two-card combos are not checked. Brackets 1 to 3 allow none, so look your list up on <a href="https://commanderspellbook.com" target="_blank" rel="noopener" style="color:var(--ac)">Commander Spellbook</a>.</p></div>
+<div class="box"><h3>Mana base</h3>${manaHTML(cmd,cards,basics)}</div>`}
+async function deckCheck(i){const d=decks[i],el=$('#ck'+i);el.hidden=false;if(!d.cmdr){el.innerHTML='<p class="warn">Set a commander first: View and edit, then Set as Commander on a card.</p>';return}
+el.innerHTML='<p class="mut">Checking the deck…</p>';try{await recalc(d)}catch(e){}await loadGC();
+const g=n=>cache[n.toLowerCase()]||col[n.toLowerCase()],cards=d.cards.map(g).filter(c=>c&&c.type),cmd=g(d.cmdr);
+if(!cmd||!cmd.type){el.innerHTML='<p class="warn">Could not load the commander from Scryfall. Try again.</p>';return}
+await ensureData([...cards,cmd]);el.innerHTML=checkHTML(cmd,cards,d.basics,d.cards.length-cards.length)}
+// Collection sorting and deck-usage view
+let sortKey='name',sortDir=1;
+const tk=c=>/\bLand\b/.test(c.type||'')?7:Math.max(0,['Creature','Planeswalker','Instant','Sorcery','Artifact','Enchantment','Battle'].findIndex(t=>(c.type||'').includes(t))<0?99:['Creature','Planeswalker','Instant','Sorcery','Artifact','Enchantment','Battle'].findIndex(t=>(c.type||'').includes(t)));
+const SORTS={name:(a,b)=>COLL.compare(a.name,b.name),qty:(a,b)=>a.qty-b.qty,type:(a,b)=>tk(a)-tk(b)||(a.type||'').localeCompare(b.type||''),cmc:(a,b)=>(a.cmc??-1)-(b.cmc??-1),price:(a,b)=>(a.price||0)-(b.price||0),chg:(a,b)=>chgOf(a)-chgOf(b)};
+const sorter=(a,b)=>sortDir*SORTS[sortKey](a,b)||COLL.compare(a.name,b.name);
+function sortUI(){document.querySelectorAll('#col [data-s]').forEach(b=>{const on=sortKey==b.dataset.s;b.textContent=b.dataset.l+(on?(sortDir>0?' ▲':' ▼'):'');b.closest('th').setAttribute('aria-sort',on?(sortDir>0?'ascending':'descending'):'none')})}
+function segCounts(all,u){const n=c=>(u[c.name.toLowerCase()]||[]).length,v={'':all.length,in:all.filter(c=>n(c)>0).length,out:all.filter(c=>!n(c)).length,over:all.filter(c=>n(c)>c.qty).length};
+document.querySelectorAll('#seg button').forEach(b=>{b.textContent=b.dataset.l+' ('+v[b.dataset.u]+')';b.classList.toggle('on',b.dataset.u===$('#uf').value)})}
+$('#col thead').onclick=e=>{const s=e.target.dataset.s;if(!s)return;if(sortKey==s)sortDir*=-1;else{sortKey=s;sortDir=(s=='qty'||s=='price'||s=='chg')?-1:1}render()};
+$('#seg').onclick=e=>{const u=e.target.dataset.u;if(u===undefined)return;$('#uf').value=u;render()};
+// Paging
+let page=0,PS=100,lastKey='';try{const s=localStorage.getItem('grimoire_ps');if(s!==null)PS=+s}catch(e){}
+function pageSlice(list){const key=[$('#flt').value,$('#uf').value,JSON.stringify(getCols()),sortKey,sortDir].join('|');if(key!==lastKey){lastKey=key;page=0}
+if(!PS)return list;page=Math.min(page,Math.max(0,Math.ceil(list.length/PS)-1));return list.slice(page*PS,(page+1)*PS)}
+function pageUI(n){const el=$('#pager');if(!n){el.innerHTML='';return}const from=PS?page*PS+1:1,to=PS?Math.min(n,(page+1)*PS):n;
+el.innerHTML=`${PS?`<button class="b" data-pg="-1" ${page==0?'disabled':''}>Previous</button><button class="b" data-pg="1" ${to>=n?'disabled':''}>Next</button>`:''}<span class="mut">Showing ${from} to ${to} of ${n}</span><label class="mut">Rows per page <select id="psz">${[[50,'50'],[100,'100'],[250,'250'],[500,'500'],[0,'All']].map(([v,l])=>`<option value="${v}" ${v==PS?'selected':''}>${l}</option>`).join('')}</select></label>`}
+$('#pager').onclick=e=>{const d=+e.target.dataset.pg;if(!d)return;page+=d;render();document.querySelector('#col thead').scrollIntoView({block:'nearest'})};
+$('#pager').onchange=e=>{if(e.target.id!=='psz')return;PS=+e.target.value;try{localStorage.setItem('grimoire_ps',String(PS))}catch(x){}page=0;render()};
+
+// Price tracking
+const chgOf=c=>c.base>0&&c.price?valueOf(c)-c.base*c.qty:0;
+const chgHTML=c=>{const d=chgOf(c);return Math.abs(d)<.005?'':`<span class="${d>0?'good':'warn'}">${d>0?'+':'-'}$${Math.abs(d).toFixed(2)}</span>`};
+function ptUI(all){const el=$('#ptrack');if(!all.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+const pc=all.filter(c=>c.base>0&&c.price),now=pc.reduce((s,c)=>s+valueOf(c),0),was=pc.reduce((s,c)=>s+c.base*c.qty,0),total=all.reduce((s,c)=>s+valueOf(c),0);let t=0;try{t=+localStorage.getItem('grimoire_pt')||0}catch(e){}
+const d=now-was,pct=was?d/was*100:0,mv=pc.map(c=>({c,d:chgOf(c)})).sort((a,b)=>b.d-a.d),up=mv.filter(x=>x.d>.005).slice(0,3),dn=mv.filter(x=>x.d<-.005).reverse().slice(0,3),li=(l,s)=>l.map(x=>`<div>${esc(x.c.name)} <span class="${s}">${x.d>0?'+':'-'}$${Math.abs(x.d).toFixed(2)}</span></div>`).join('')||'<span class="mut">None</span>';
+el.innerHTML=`<div class="row"><b>Collection value $${total.toFixed(2)}</b><span class="${d>=0?'good':'warn'}">${d>=0?'+':'-'}$${Math.abs(d).toFixed(2)} (${pct>=0?'+':''}${pct.toFixed(1)}%) since added</span><span class="mut">${pc.length} priced cards tracked. Prices ${t?'updated '+new Date(t).toLocaleDateString():'not refreshed yet'}.</span><button class="b" id="prf">Refresh prices</button><span id="pinfo" class="mut"></span></div>${up.length||dn.length?`<details><summary class="mut">Biggest movers</summary><div class="g2"><div><h4>Gained</h4>${li(up,'good')}</div><div><h4>Lost</h4>${li(dn,'warn')}</div></div></details>`:''}`}
+$('#ptrack').onclick=e=>{if(e.target.id=='prf')refreshPrices()};
+async function refreshPrices(){const names=Object.values(col).filter(c=>c.type).map(c=>c.name),b=$('#prf');if(b)b.disabled=true;
+try{for(let i=0;i<names.length;i+=75){const part=names.slice(i,i+75),m=await lookup(part);part.forEach(n=>{const c=col[n.toLowerCase()],s=m[n.toLowerCase()]||m[n.split(' // ')[0].toLowerCase()];if(!c||!s)return;const p=parseFloat(s.prices&&s.prices.usd)||0;c.price=p;if(!(c.base>0)&&p>0)c.base=p});
+const pi=$('#pinfo');if(pi)pi.textContent=`Updating ${Math.min(names.length,i+75)} of ${names.length}…`}
+const fix=[];Object.values(col).forEach(c=>(c.copies||[]).forEach(g=>{if(g.set&&g.cn&&g.price!=null)fix.push({g})}));if(fix.length)await fixPrices(fix);
+try{localStorage.setItem('grimoire_pt',String(Date.now()))}catch(e){}save()}catch(e){const pi=$('#pinfo');if(pi)pi.textContent='Could not reach Scryfall. Try again.';if(b)b.disabled=false;return}
+render()}
+
+// Wishlist
+let wish=[];try{wish=JSON.parse(localStorage.getItem('grimoire_wish')||'[]')}catch(e){}
+const saveWish=()=>persist('wish');let WSRC='';
+const wbtn=c=>wish.some(x=>x.name===c.name)?'<span class="good">On wishlist</span>':`<button class="b" data-w="${esc(c.name)}" data-p="${c.price||0}" data-s="${esc(WSRC)}">+ Wishlist</button>`;
+function addWish(name,price,src,qty){const w=wish.find(x=>x.name===name);if(w)w.qty+=qty||1;else wish.push({name,price:price||0,qty:qty||1,src:src||''});saveWish();renderWish()}
+document.addEventListener('click',e=>{const t=e.target,n=t.dataset&&t.dataset.w;if(!n)return;addWish(n,+t.dataset.p,t.dataset.s,1);t.outerHTML='<span class="good">On wishlist</span>'});
+function renderWish(){const n=wish.length,nb=document.querySelector('nav [data-t=wish]');if(nb)nb.textContent='Wishlist'+(n?' ('+n+')':'');
+const tot=wish.reduce((s,w)=>s+(w.price||0)*w.qty,0),unp=wish.filter(w=>!w.price).length;
+$('#wsum').innerHTML=n?`<b>${n} cards, ${wish.reduce((s,w)=>s+w.qty,0)} copies. Estimated total $${tot.toFixed(2)}</b>${unp?` <span class="mut">(${unp} without a price)</span>`:''}`:'<span class="mut">Your wishlist is empty. Use the + Wishlist buttons in deck suggestions, or add a card by name above.</span>';
+$('#wrows').innerHTML=wish.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(w=>{const k=esc(w.name),own=(col[w.name.toLowerCase()]||{}).qty;
+return`<tr><td>${k}${gcTag(w)}${own?` <span class="tag">you own ${own}</span>`:''}</td><td><button class="b" data-wq="-1" data-wn="${k}" aria-label="Remove one">-</button> ${w.qty} <button class="b" data-wq="1" data-wn="${k}" aria-label="Add one">+</button></td><td>${w.price?'$'+w.price.toFixed(2):'n/a'}</td><td>${w.price?'$'+(w.price*w.qty).toFixed(2):''}</td><td class="mut">${esc(w.src)}</td><td><button class="b p" data-wb="${k}">Bought</button> <button class="b" data-wx="${k}">Remove</button></td></tr>`}).join('')}
+$('#wrows').onclick=async e=>{const D=e.target.dataset,nm=D.wn||D.wb||D.wx;if(!nm)return;const i=wish.findIndex(w=>w.name===nm);if(i<0)return;const w=wish[i];
+if(D.wq)w.qty+=+D.wq,w.qty<1&&wish.splice(i,1);else if(D.wx!==undefined)wish.splice(i,1);
+else{e.target.disabled=true;e.target.textContent='Adding…';try{const r=await fetch(API+'/cards/named?exact='+encodeURIComponent(nm));if(!r.ok)throw 0;add(await r.json(),w.qty);wish.splice(i,1);render()}catch(x){e.target.textContent='Failed, try again';e.target.disabled=false;return}}
+saveWish();renderWish()};
+$('#wa').onclick=async()=>{const v=$('#wn').value.trim();if(!v)return;try{const r=await fetch(API+'/cards/named?fuzzy='+encodeURIComponent(v));if(!r.ok){$('#wmsg').innerHTML='<span class="warn">No card matched "'+esc(v)+'". Check the spelling.</span>';return}
+const s=slim(await r.json());addWish(s.name,s.price,'Added by name',1);$('#wn').value='';$('#wmsg').innerHTML=`<span class="good">Added ${esc(s.name)}.</span>`}catch(e){$('#wmsg').innerHTML='<span class="warn">Could not reach Scryfall.</span>'}};
+$('#wn').onkeydown=e=>{if(e.key=='Enter')$('#wa').click()};
+$('#wcp').onclick=async()=>{try{await navigator.clipboard.writeText(wish.map(w=>w.qty+' '+w.name).join('\n'));$('#wnote').textContent='Copied.'}catch(e){$('#wnote').textContent='Copy blocked by the browser.'}};
+$('#wcsv').onclick=()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',csv='Name,Quantity,Price USD,Total USD,For\n'+wish.map(w=>[q(w.name),w.qty,w.price||'',w.price?(w.price*w.qty).toFixed(2):'',q(w.src)].join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mtg-wishlist.csv';a.click()};
+$('#wref').onclick=async()=>{if(!wish.length)return;$('#wnote').textContent='Refreshing…';try{const m=await lookup(wish.map(w=>w.name));wish.forEach(w=>{const s=m[w.name.toLowerCase()]||m[w.name.split(' // ')[0].toLowerCase()];if(s)w.price=parseFloat(s.prices&&s.prices.usd)||w.price});saveWish();renderWish();$('#wnote').textContent='Prices updated.'}catch(e){$('#wnote').textContent='Could not reach Scryfall.'}};
+$('#wclr').onclick=()=>{if(wish.length&&confirm('Remove everything from the wishlist?')){wish=[];saveWish();renderWish()}};
+// Storage: IndexedDB with migration, warnings and safeguards
+const COLL=new Intl.Collator();
+let db=null,ready=false,flushT=null,lastEst=0;const dirty=new Set(),B={save:false,quota:null,tab:false,ls:false,net:''},LSK={col:'grimoire',decks:'grimoire_decks',wish:'grimoire_wish',roles:'grimoire_roles'};
+const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(1)+' MB';
+function openDB(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('none');const r=indexedDB.open('grimoire',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej('blocked')})}
+const kvGet=k=>new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const kvPut=(k,v)=>new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)});
+const stateOf=k=>({col,decks,wish,roles:ROLE_OV})[k];
+function persist(k){dirty.add(k);clearTimeout(flushT);flushT=setTimeout(flush,400);markChange()}
+async function flush(){if(!ready)return;const keys=[...dirty];dirty.clear();let bad=false;
+for(const k of keys){try{if(db)await kvPut(k,stateOf(k));else localStorage.setItem(LSK[k],JSON.stringify(stateOf(k)))}catch(e){dirty.add(k);bad=true;console.error('Save failed',e)}}
+B.save=bad;showBanner();if(!bad&&Date.now()-lastEst>6e4){lastEst=Date.now();storageInfo()}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(flushT);flush()}});addEventListener('pagehide',()=>{clearTimeout(flushT);flush()});
+function showBanner(){const m=[];if(B.net)m.push(esc(B.net));if(B.save)m.push('Your latest changes could not be saved. Storage may be full or blocked by the browser.');if(B.quota)m.push(`Browser storage is ${B.quota}% full.`);
+if(B.ls)m.push('IndexedDB is not available in this browser, so Grimoire is using limited storage (about 5 MB). A large collection may not save fully.');
+if(B.tab)m.push('Grimoire is open in another tab. Close one of them, or the tab that saves last will overwrite the other\'s changes.');
+const el=$('#sbanner');el.hidden=!m.length;el.innerHTML=m.join('<br>')+((B.save||B.quota||B.ls)?' <button class="b" id="sbk">Download backup now</button>':'')}
+$('#sbanner').onclick=e=>{if(e.target.id=='sbk')downloadBackup()};
+async function storageInfo(){let t=db?'Saved in IndexedDB.':'Saved in limited browser storage (about 5 MB).';
+try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate(),u=e.usage||0,q=e.quota||0;t+=` Using ${mb(u)} of about ${mb(q)} available.`;B.quota=q&&u/q>.8?Math.round(u/q*100):null}
+if(navigator.storage&&navigator.storage.persisted)t+=` Protected from automatic clearing: ${await navigator.storage.persisted()?'yes':'no'}.`}catch(e){}
+const el=$('#stinfo');if(el)el.textContent=t+` ${Object.keys(col).length} unique cards, ${decks.length} saved decks.`;showBanner()}
+$('#stp').onclick=async()=>{try{if(navigator.storage&&navigator.storage.persist){const ok=await navigator.storage.persist();$('#stinfo').textContent=ok?'The browser agreed to protect your data.':'The browser declined. Keep downloading backups.'}}catch(e){}setTimeout(storageInfo,1500)};
+document.querySelector('nav [data-t=io]').addEventListener('click',storageInfo);
+async function initStore(){$('#empty').textContent='Loading your archive…';
+try{db=await openDB();const got={};for(const k of Object.keys(LSK))got[k]=await kvGet(k);
+if(got.col!==undefined||got.decks!==undefined){if(got.col)col=got.col;if(got.decks)decks=got.decks;if(got.wish)wish=got.wish;if(got.roles)ROLE_OV=got.roles}
+else if(Object.keys(col).length||decks.length||wish.length||Object.keys(ROLE_OV).length){for(const k of Object.keys(LSK))await kvPut(k,stateOf(k));const chk=await kvGet('col');
+if(chk&&Object.keys(chk).length===Object.keys(col).length)Object.values(LSK).forEach(x=>{try{localStorage.removeItem(x)}catch(e){}})}
+try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
+catch(e){db=null;B.ls=true;console.error('IndexedDB unavailable',e)}
+ready=true;if(dirty.size)flush();
+try{const bc=new BroadcastChannel('grimoire');bc.onmessage=m=>{if(m.data==='hello')bc.postMessage('here');B.tab=true;showBanner()};bc.postMessage('hello')}catch(e){}
+storageInfo()}
+// Scryfall politeness: spacing, retries and clear error messages
+const _fetch=window.fetch.bind(window);let qChain=Promise.resolve(),nextAt=0;
+function sfThrottled(url,o){const gap=/\/cards\/collection/.test(url)?550:110;
+const run=async()=>{for(let a=0;;a++){const w=Math.max(0,nextAt-Date.now());if(w)await new Promise(r=>setTimeout(r,w));nextAt=Date.now()+gap;let r;
+try{r=await _fetch(url,o)}catch(e){B.net='Cannot reach Scryfall. The browser blocked the request, the network is down, or Scryfall is rate limiting you.'+(location.protocol=='file:'?' This app is open as a file on disk, which some browsers restrict.':'')+' See Import and export, then Connection check.';showBanner();throw e}
+if((r.status==429||r.status==503)&&a<3){const wait=Math.max((+r.headers.get('retry-after')||0)*1000,1500*2**a);B.net=`Scryfall asked Grimoire to slow down (HTTP ${r.status}). Retrying…`;showBanner();nextAt=Date.now()+wait;continue}
+if(r.status==429||r.status==503){B.net=`Scryfall is refusing requests (HTTP ${r.status}, too many requests). Wait a few minutes before trying again.`;showBanner();return r}
+if(B.net){B.net='';showBanner()}return r}};
+const p=qChain.then(run,run);qChain=p.catch(()=>{});return p}
+window.fetch=function(url,o){return typeof url==='string'&&url.startsWith('https://api.scryfall.com')?sfThrottled(url,o):_fetch(url,o)};
+async function connTest(){const out=$('#cres'),rows=[],add=(c,t,d)=>rows.push(`<tr><td class="${c=='OK'?'good':c=='Note'?'mut':'warn'}">${c}</td><td>${t}</td><td class="mut">${esc(d)}</td></tr>`);out.innerHTML='<p class="mut">Testing…</p>';
+const f=location.protocol=='file:';add(f?'Note':'OK','Page address',f?'Opened as a file on disk (file://). Some browsers send a "null" origin, which can make web services refuse the request.':location.origin);
+const P=async(t,url,o)=>{try{const r=await _fetch(url,o);add(r.ok?'OK':'Problem',t,'HTTP '+r.status+(r.status==429?' (rate limited)':''));return r}catch(e){add('Problem',t,'Blocked or unreachable: '+(e&&e.message||e));return null}};
+const a=await P('Scryfall: card lookup','https://api.scryfall.com/cards/named?exact=Sol%20Ring');
+const b=await P('Scryfall: bulk lookup','https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:[{name:'Sol Ring'}]})});
+await P('EDHREC: commander data','https://json.edhrec.com/pages/commanders/atraxa-praetors-voice.json');
+await P('MTGJSON: precon list','https://mtgjson.com/api/v5/DeckList.json');
+const tess=typeof Tesseract!=='undefined';add(tess?'OK':'Problem','Camera text reader',tess?'Loaded':'The text reader did not load. Camera scanning needs access to cdn.jsdelivr.net. Typing names still works.');
+add(navigator.onLine?'OK':'Problem','Browser online status',navigator.onLine?'Online':'The browser reports no internet connection');
+let tip='Scryfall is reachable, so card lookups should work.';
+if(!a)tip=f?'Scryfall is blocked. Because the app is opened from disk, the most likely cause is the browser\'s null-origin rule, so the app should be served from a web address. Ad blockers, VPNs and privacy extensions can also cause this.':'Scryfall is blocked or unreachable. Check ad blockers, VPNs and privacy extensions, or try another network.';
+else if(a.status==429)tip='Scryfall is rate limiting this connection. Wait a few minutes, then try again.';else if(!a.ok)tip='Scryfall answered with an error (HTTP '+a.status+').';else if(b&&!b.ok)tip='Single lookups work but bulk lookups fail, which can happen on a filtered network.';else if(!b)tip='Single lookups work but bulk lookups are blocked, which can happen on a filtered network.';
+out.innerHTML=`<table>${rows.join('')}</table><p>${esc(tip)}</p>`}
+$('#ctest').onclick=connTest;
+// Legality, card images and partial-name search
+const LF=[['standard','Standard'],['pioneer','Pioneer'],['modern','Modern'],['legacy','Legacy'],['vintage','Vintage'],['pauper','Pauper'],['commander','Commander'],['duel','Duel Commander'],['paupercommander','Pauper Commander'],['predh','PreDH'],['brawl','Brawl'],['oathbreaker','Oathbreaker'],['standardbrawl','Standard Brawl'],['historic','Historic'],['timeless','Timeless'],['explorer','Explorer'],['penny','Penny Dreadful'],['premodern','Premodern'],['oldschool','Old School'],['alchemy','Alchemy'],['gladiator','Gladiator']];/* never reorder: saved data depends on this order */
+const packLegal=l=>LF.map(([k])=>({legal:'l',not_legal:'n',banned:'b',restricted:'r'})[l&&l[k]]||'n').join('');
+const legalOf=(c,k)=>({l:'legal',n:'not_legal',b:'banned',r:'restricted'})[(c.lg||'')[LF.findIndex(x=>x[0]===k)]]||'unknown';
+let FMT='commander';const fOK=(c,f)=>{f=f||FMT;if(!c.lg)return c.legal!=='not_legal'&&c.legal!=='banned';return legalOf(c,f)==='legal'};
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’`]/g,'').replace(/[^a-z0-9 ]/g,' ');
+const CF=[['commander','Commander'],['duel','Duel Commander'],['paupercommander','Pauper Commander'],['predh','PreDH'],['brawl','Brawl']];
+function legalHTML(cmd,cards){const all=[cmd,...cards],unk=all.filter(c=>!c.lg).length;
+const rows=CF.map(([k,l])=>{const bad=[];all.forEach((c,i)=>{if(!c.lg)return;const s=legalOf(c,k);if(!(s=='legal'||(i==0&&s=='restricted')))bad.push(`${esc(c.name)} (${(LBL[s]||s).toLowerCase()})`)});
+return`<tr><td>${l}</td><td>${bad.length?`<span class="warn">${bad.length} not legal: ${bad.slice(0,12).join(', ')}${bad.length>12?', …':''}</span>`:`<span class="good">All ${all.length-unk} checked cards are legal</span>`}</td></tr>`}).join('');
+return`<table><tr><th>Format</th><th>Result</th></tr>${rows}</table><p class="mut">The commander counts as legal where it is restricted to commander use. Open any card to see its legality in every format.${unk?` ${unk} card${unk>1?'s':''} had no legality data.`:''}</p>`}
+const LBL={legal:'Legal',banned:'Banned',restricted:'Restricted',not_legal:'Not legal',unknown:'Not loaded'};
+const normalImg=u=>(u||'').replace('/small/','/normal/');
+async function openLB(name){const k=name.toLowerCase();let c=col[k]||cache[k];$('#lb').hidden=false;$('#lbc').innerHTML='<p class="mut">Loading…</p>';let x=null;
+if(!c||!c.type||!c.lg||!c.img){try{const r=await fetch(API+'/cards/named?exact='+encodeURIComponent(name));if(r.ok)x=slim(await r.json())}catch(e){}}
+if(x&&c&&c.type){if(!c.lg)c.lg=x.lg;if(!c.img)c.img=x.img;save()}else if(x&&!c)cache[k]=x;
+const v=c&&c.type?c:(x||{name}),own=col[k],dk=usage()[k]||[];
+$('#lbc').innerHTML=`<div class="lbr">${v.img?`<img class="lbimg" src="${esc(normalImg(v.img))}" alt="${esc(v.name)}">`:''}<div style="flex:1;min-width:220px"><h3>${esc(v.name)} <span class="mut">${esc(v.mana||'')}</span></h3><p class="mut">${esc(v.type||'')}</p><p>${esc(v.oracle||'').replace(/\n/g,'<br>')}</p>
+<p>${v.price?'US$'+v.price.toFixed(2)+' each':'No price'}${own?`. You own ${own.qty}: <span class="mut">${sumCopies(own)}</span>`:'. Not in your collection.'}</p>${dk.length?`<p>In decks: ${dk.map(n=>`<span class="tag">${esc(n)}</span>`).join('')}</p>`:''}
+<h4>Legality</h4><div>${LF.map(([f,l])=>{const s=v.lg?legalOf(v,f):'unknown';return`<span class="chip ${s}">${l}: ${LBL[s]}</span>`}).join('')}</div></div></div>`}
+const closeLB=()=>{$('#lb').hidden=true};
+$('#lb').onclick=e=>{if(e.target.id=='lb'||e.target.id=='lbx')closeLB()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLB()});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-lb]');if(t)openLB(t.dataset.lb)});
+let VIEW='table',pgList=[];try{VIEW=localStorage.getItem('grimoire_view')||'table'}catch(e){}
+function galUI(u){const gv=VIEW=='gallery';$('#tbl').hidden=gv;$('#gal').hidden=!gv;document.querySelectorAll('#vw [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));$('#gs').value=sortKey;$('#gd').textContent=sortDir>0?'▲':'▼';
+$('#gal').innerHTML=gv?pgList.map(c=>`<button class="gc" data-lb="${esc(c.name)}" title="${esc(c.name)}">${c.img?`<img loading="lazy" src="${esc(c.img)}" alt="${esc(c.name)}">`:`<span class="gph">${esc(c.name)}</span>`}<span class="qb">${c.qty}</span>${(u[c.name.toLowerCase()]||[]).length?'<span class="db">In deck</span>':''}</button>`).join(''):''}
+$('#vw').onclick=e=>{const v=e.target.dataset.v;if(!v)return;VIEW=v;try{localStorage.setItem('grimoire_view',v)}catch(x){}render()};
+$('#gs').onchange=e=>{sortKey=e.target.value;sortDir=(sortKey=='qty'||sortKey=='price'||sortKey=='chg')?-1:1;render()};
+$('#gd').onclick=()=>{sortDir*=-1;render()};
+const addSug=(e,q)=>{const id=e.target.dataset.id;if(!id)return;add(sugRes[id],+$(q).value||1);render();e.target.textContent='Added';e.target.classList.remove('p')};
+let t2;$('#nm2').oninput=e=>{clearTimeout(t2);t2=setTimeout(()=>suggest(e.target.value,'#sug2','#nm2'),300)};
+$('#nm2').onkeydown=e=>{if(e.key=='Enter'){clearTimeout(t2);suggest(e.target.value,'#sug2','#nm2')}};
+$('#sug2').onclick=e=>addSug(e,'#q2');
+async function suggestCmd(v){const el=$('#csug');v=v.trim();if(v.length<2){el.innerHTML='';return}
+const q=v.split(/\s+/).map(w=>w.replace(/[^\w'-]/g,'')).filter(Boolean).map(w=>'name:'+w).join(' ')+' is:commander';
+try{const r=await fetch(API+'/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(q));if(v!==$('#cmd').value.trim())return;
+if(!r.ok){el.innerHTML='<p class="mut">No commanders match "'+esc(v)+'".</p>';return}
+const j=await r.json();el.innerHTML=j.data.slice(0,10).map(c=>{const s=slim(c),own=col[s.name.toLowerCase()];return`<div class="row" style="border-bottom:1px solid var(--ln)"><img src="${esc(s.img)}" alt="" style="width:44px;border-radius:3px"><div style="flex:1;min-width:160px"><b>${esc(s.name)}</b>${own?' <span class="tag">you own</span>':''}<br><span class="mut">${esc(s.type)}</span></div><button class="b p" data-cn="${esc(s.name)}">Choose</button></div>`}).join('')+(j.total_cards>10?`<p class="mut">Showing 10 of ${j.total_cards}. Type more of the name to narrow it down.</p>`:'')}
+catch(e){el.innerHTML='<p class="warn">Could not reach Scryfall.</p>'}}
+let ct;$('#cmd').oninput=e=>{clearTimeout(ct);ct=setTimeout(()=>suggestCmd(e.target.value),300)};
+$('#csug').onclick=e=>{const n=e.target.dataset.cn;if(!n)return;$('#cmd').value=n;$('#csug').innerHTML=''};
+// Cloud sync (Supabase). The publishable key is designed to be public; never put a secret key here.
+const SB_URL='https://uciphgfitcfurrvnnjkh.supabase.co',SB_KEY='sb_publishable_284pSt0cnjdoqvH_dX0vNg_vZw0QeuJ';
+let SY={};try{SY=JSON.parse(localStorage.getItem('grimoire_sync')||'{}')}catch(e){}
+Object.assign(SY,{busy:false,pending:false,applying:false,conflict:false,err:'',t:null,row:null});
+if(!SY.device)SY.device=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'Device')+' '+Math.random().toString(36).slice(2,6);
+function syncSave(){try{const{uid,email,at,rt,exp,remoteTs,lastSync,device}=SY;localStorage.setItem('grimoire_sync',JSON.stringify({uid,email,at,rt,exp,remoteTs,lastSync,device}))}catch(e){}}
+function markChange(){if(SY.applying)return;try{localStorage.setItem('grimoire_localchg',String(Date.now()))}catch(e){}if(SY.uid&&!SY.conflict&&!SY.pending){clearTimeout(SY.t);SY.t=setTimeout(()=>syncNow(),60000)}}
+const hasLocal=()=>Object.keys(col).length||decks.length||wish.length;
+const fmtDate=s=>{try{return new Date(s).toLocaleString()}catch(e){return s}};
+const ago=t=>{if(!t)return'never';const m=Math.floor((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' days ago'};
+// compression
+const gz=async s=>new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+const gunz=async u=>new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function packArchive(o){const j=JSON.stringify(o);if(typeof CompressionStream!=='undefined')return{enc:'gzip-b64',v:1,z:b64(await gz(j))};return{enc:'json',v:1,d:o}}
+async function unpackArchive(p){if(p&&p.enc==='gzip-b64')return JSON.parse(await gunz(unb64(p.z)));if(p&&p.enc==='json')return p.d;throw new Error('The cloud copy is in an unknown format.')}
+// auth and requests
+function setSession(j){SY.at=j.access_token;SY.rt=j.refresh_token;SY.exp=Date.now()+(j.expires_in||3600)*1000;if(j.user){SY.uid=j.user.id;SY.email=j.user.email}syncSave()}
+async function httpErr(r){const j=await r.json().catch(()=>({})),e=new Error(j.message||j.msg||j.error_description||('HTTP '+r.status));e.status=r.status;return e}
+async function refreshToken(){const r=await _fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SY.rt})});
+if(!r.ok){signOut(true);const e=new Error('Your sign-in expired. Please sign in again.');e.status=401;throw e}setSession(await r.json())}
+async function ensureToken(){if(!SY.at)throw Object.assign(new Error('Not signed in.'),{status:401});if(Date.now()>(SY.exp||0)-60000)await refreshToken()}
+async function sbFetch(path,opts){await ensureToken();const o=Object.assign({},opts);o.headers=Object.assign({apikey:SB_KEY,Authorization:'Bearer '+SY.at,'Content-Type':'application/json'},opts&&opts.headers);
+let r=await _fetch(SB_URL+path,o);if(r.status==401){await refreshToken();o.headers.Authorization='Bearer '+SY.at;r=await _fetch(SB_URL+path,o)}return r}
+async function rowGet(sel){const r=await sbFetch('/rest/v1/archives?select='+sel+'&user_id=eq.'+SY.uid);if(!r.ok)throw await httpErr(r);return r.json()}
+async function signIn(email,pw){const r=await _fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+if(!r.ok){const e=await httpErr(r);throw new Error(r.status==400?'Wrong email or password.':e.message)}setSession(await r.json());SY.remoteTs=null;SY.lastSync=0;syncSave()}
+function signOut(quiet){clearTimeout(SY.t);Object.assign(SY,{uid:null,email:null,at:null,rt:null,exp:0,remoteTs:null,lastSync:0,conflict:false,pending:false});syncSave();if(!quiet)SY.err='';syStatus()}
+// archive transfer
+async function uploadArchive(force){const payload=await packArchive(backupData());let r;
+if(!SY.remoteTs&&!force)r=await sbFetch('/rest/v1/archives',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({user_id:SY.uid,data:payload,device:SY.device})});
+else if(!SY.remoteTs)r=await sbFetch('/rest/v1/archives?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({user_id:SY.uid,data:payload,device:SY.device})});
+else r=await sbFetch('/rest/v1/archives?user_id=eq.'+SY.uid+(force?'':'&updated_at=eq.'+encodeURIComponent(SY.remoteTs)),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:payload,device:SY.device})});
+if(r.status==409)return false;if(r.status==413){throw new Error('The archive is too large to upload in one piece. Ask for the chunked upload to be added.')}if(!r.ok)throw await httpErr(r);
+const rows=await r.json();if(!rows.length)return false;SY.remoteTs=rows[0].updated_at;SY.lastSync=SY.t0||Date.now();syncSave();return true}
+async function fetchRemote(){return(await rowGet('data,updated_at,device'))[0]}
+async function applyArchive(o,row){if(!o||o.app!=='grimoire')throw new Error('The cloud copy is not a Grimoire archive.');SY.applying=true;
+try{col=o.collection||{};decks=o.decks||[];wish=o.wish||[];ROLE_OV=o.roles||{};save();saveDecks();saveWish();saveRoles();clearTimeout(flushT);await flush();SY.remoteTs=row.updated_at;SY.lastSync=SY.t0||Date.now();syncSave();renderDecks();renderWish();render()}finally{SY.applying=false}}
+function mergeArchive(o){Object.entries(o.collection||{}).forEach(([k,c])=>{if(!col[k])col[k]=c});(o.decks||[]).forEach(d=>{if(!decks.some(x=>x.name===d.name))decks.push(d)});(o.wish||[]).forEach(w=>{if(!wish.some(x=>x.name===w.name))wish.push(w)});Object.entries(o.roles||{}).forEach(([k,v])=>{if(!ROLE_OV[k])ROLE_OV[k]=v});save();saveDecks();saveWish();saveRoles()}
+// the sync decision
+async function syncNow(manual,again){if(SY.busy||SY.pending||!SY.uid)return;SY.busy=true;SY.t0=Date.now();SY.conflict=false;SY.err='';syStatus();
+try{const row=(await rowGet('updated_at,device'))[0],lc=+localStorage.getItem('grimoire_localchg')||0,changed=lc>0&&lc>=(SY.lastSync||0);
+if(!row){if(hasLocal()){if(!await uploadArchive())throw new Error('Could not save to the cloud. Try again.')}else{SY.lastSync=SY.t0||Date.now();syncSave()}}
+else if(!SY.remoteTs){if(!hasLocal()){if(!await applyFromCloud()&&!again){SY.busy=false;return syncNow(manual,true)}}else askConflict(row,'first')}
+else if(row.updated_at===SY.remoteTs){if(changed){if(!await uploadArchive()&&!again){SY.busy=false;return syncNow(manual,true)}}else{SY.lastSync=SY.t0||Date.now();syncSave()}}
+else if(!changed){if(!await applyFromCloud()&&!again){SY.busy=false;return syncNow(manual,true)}}else askConflict(row,'both')}
+catch(e){SY.err=e.status==401?e.message:(e instanceof TypeError?'Cannot reach the cloud. You may be offline, or the Supabase project may be paused.':e.message)}
+finally{SY.busy=false;syStatus()}}
+async function applyFromCloud(){const row=await fetchRemote(),o=await unpackArchive(row.data);if((+localStorage.getItem('grimoire_localchg')||0)>SY.t0)return false;await applyArchive(o,row);return true}
+function askConflict(row,kind){SY.pending=true;SY.conflict=true;SY.row=row;const n=Object.keys(col).length;
+$('#sydc').innerHTML=`<h3>Your collection differs from the cloud copy</h3><p>${kind=='first'?`This device already holds ${n} cards and ${decks.length} decks, and the cloud has a copy saved by <b>${esc(row.device||'another device')}</b> on ${esc(fmtDate(row.updated_at))}.`:`This device and the cloud have both changed since they last matched. The cloud copy was saved by <b>${esc(row.device||'another device')}</b> on ${esc(fmtDate(row.updated_at))}.`}</p>
+<div class="row"><button class="b p" data-r="merge">Merge both</button><button class="b" data-r="cloud">Use the cloud copy</button><button class="b" data-r="local">Use this device's copy</button><button class="b" data-r="cancel">Decide later</button></div>
+<p class="mut"><b>Merge</b> keeps everything from both. Where a card or deck exists in both, this device's version is kept, and cards you removed on one device can come back. <b>Use the cloud copy</b> replaces what is on this device, and a backup file of this device downloads first. <b>Use this device's copy</b> replaces the cloud copy.</p>`;$('#syd').hidden=false;syStatus()}
+$('#syd').onclick=async e=>{const r=e.target.dataset.r;if(!r)return;SY.t0=Date.now();$('#syd').hidden=true;const row=SY.row;SY.pending=false;SY.busy=true;
+try{if(r=='cancel'){SY.conflict=true}
+else if(r=='cloud'){if(hasLocal())downloadBackup();const row2=await fetchRemote();await applyArchive(await unpackArchive(row2.data),row2);SY.conflict=false}
+else if(r=='local'){SY.remoteTs=row.updated_at;if(!await uploadArchive(true))throw new Error('Could not save to the cloud. Try again.');SY.conflict=false}
+else if(r=='merge'){const cur=await fetchRemote();mergeArchive(await unpackArchive(cur.data));SY.remoteTs=cur.updated_at;if(!await uploadArchive(true))throw new Error('Could not save to the cloud. Try again.');SY.conflict=false;renderDecks();renderWish();render()}}
+catch(x){SY.err=x.message}finally{SY.busy=false;syStatus()}};
+// status and screens
+function syStatus(){const el=$('#sy'),on=!!SY.uid;let t,c='lnk';
+if(!on)t='Cloud: signed out';else if(SY.err){t='Cloud: problem';c='lnk warn'}else if(SY.conflict||SY.pending){t='Cloud: needs a decision';c='lnk warn'}else if(SY.busy)t='Cloud: syncing…';else t='Cloud: synced '+ago(SY.lastSync);
+el.textContent=t;el.className=c;$('#syin').hidden=on;$('#syon').hidden=!on;$('#syemail').textContent=SY.email||'';
+$('#symsg').className=SY.err?'warn':'mut';$('#symsg').textContent=SY.err||(on?(SY.conflict?'Waiting for you to choose how to combine the two copies. Press Sync now to be asked again.':'Everything is up to date.'):'Not signed in. Your data is only saved on this device.');
+$('#sydet').textContent=on?`Last sync: ${ago(SY.lastSync)}. This device: ${SY.device}.`:''}
+async function doSignIn(){const m=$('#symsg');m.className='mut';m.textContent='Signing in…';try{await signIn($('#syem').value.trim(),$('#sypw').value);$('#sypw').value='';SY.err='';syStatus();await syncNow(true)}catch(e){SY.err=e instanceof TypeError?'Cannot reach the cloud. Check your connection.':e.message;syStatus()}}
+function syncInit(){syStatus();setInterval(syStatus,30000);
+$('#sy').onclick=()=>document.querySelector('nav [data-t=sync]').click();$('#sysi').onclick=doSignIn;$('#sypw').onkeydown=e=>{if(e.key=='Enter')doSignIn()};
+$('#sysn').onclick=()=>syncNow(true);$('#syso').onclick=()=>signOut();
+if(SY.uid)syncNow();
+addEventListener('online',()=>{if(SY.uid&&!SY.conflict)syncNow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.uid&&!SY.conflict&&Date.now()-(SY.lastSync||0)>6e4)syncNow()})}
+initStore().then(()=>{renderWish();renderDecks();render();syncInit()});
+</script></body></html>
