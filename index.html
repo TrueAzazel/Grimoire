@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grimoire: MTG Archive and Deck Doctor</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="grimoire-version" content="2026-12-18.2"><meta name="theme-color" content="#16222b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grimoire"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Grimoire: MTG Archive and Deck Doctor</title>
 <style>
 :root{--bg:#16222b;--pn:#1f303b;--pn2:#26394a;--tx:#ece6d2;--mut:#9fb0b8;--ac:#dcb44c;--bad:#e07a5f;--ok:#7fc29b;--ln:#33495a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
@@ -14,6 +14,7 @@ button.b{cursor:pointer}button.b.p{background:var(--ac);color:#1b1a12;border-col
 table{width:100%;border-collapse:collapse}td,th{padding:.35rem .5rem;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}th{color:var(--mut);font-weight:500}
 .mut{color:var(--mut)}.good{color:var(--ok)}.warn{color:var(--bad)}.tag{display:inline-block;padding:0 .45rem;border-radius:9px;background:var(--pn2);color:var(--ac);font-size:.8rem;margin-right:.25rem}
 .tag.warn{color:var(--bad)}
+.infobar{background:#1c3a2c;border-bottom:1px solid var(--ok);padding:.6rem 1.25rem}
 .warnbar{background:#3a1f1f;border-bottom:1px solid var(--bad);padding:.6rem 1.25rem}
 .seg button.on{background:var(--ac);color:#1b1a12;border-color:var(--ac);font-weight:600}
 .sb{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:0}.sb:hover{color:var(--tx)}
@@ -36,6 +37,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:.35rem .5rem;border-bott
 h4{margin:.75rem 0 .25rem}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
 </style></head><body>
+<div id="upd" class="infobar" hidden>A new version of Grimoire is ready. <button class="b p" id="updb">Reload now</button></div>
 <div id="sbanner" class="warnbar" hidden></div>
 <header><h1>Grimoire</h1><span>Scan, archive and tune your Magic collection</span><span id="bk" class="mut"></span><button class="b" id="bkb">Back up now</button><button class="lnk" id="sy">Cloud: signed out</button></header>
 <nav id="nav"><button data-t="col" class="on">Collection</button><button data-t="scan">Scan cards</button><button data-t="deck">Deck builder</button><button data-t="mine">My decks</button><button data-t="wish">Wishlist</button><button data-t="sync">Cloud sync</button><button data-t="io">Import and export</button></nav>
@@ -79,6 +81,7 @@ h4{margin:.75rem 0 .25rem}
 
 <section id="io"><div class="box"><h2>Import a CSV</h2><p class="mut">Works with exports from Moxfield, Manabox, Deckbox, Archidekt or any CSV with a name column. Quantity is read from a Quantity, Qty or Count column (default 1). Set, collector number, foil, language and condition columns are used when present.</p>
 <div class="row"><input id="csv" type="file" accept=".csv,.txt"><label><input type="checkbox" id="rep"> Replace existing collection</label></div><div id="imp" class="mut"></div></div>
+<div class="box"><h2>Install and offline use</h2><p id="instinfo" class="mut"></p><div class="row"><button class="b p" id="instb" hidden>Install Grimoire</button></div></div>
 <div class="box"><h2>Storage</h2><p id="stinfo" class="mut">Checking storage…</p><div class="row"><button class="b" id="stp">Ask the browser to protect my data</button></div>
 <p class="mut">Your archive is saved in this browser's IndexedDB, which allows far more room than ordinary page storage. Backups are still the safest copy.</p></div>
 <div class="box"><h2>Connection check</h2><p class="mut">If cards will not load, this shows what is being blocked and why.</p><div class="row"><button class="b p" id="ctest">Test connections</button></div><div id="cres"></div></div>
@@ -634,7 +637,7 @@ async function applyArchive(o,row){if(!o||o.app!=='grimoire')throw new Error('Th
 try{col=o.collection||{};decks=o.decks||[];wish=o.wish||[];ROLE_OV=o.roles||{};save();saveDecks();saveWish();saveRoles();clearTimeout(flushT);await flush();SY.remoteTs=row.updated_at;SY.lastSync=SY.t0||Date.now();syncSave();renderDecks();renderWish();render()}finally{SY.applying=false}}
 function mergeArchive(o){Object.entries(o.collection||{}).forEach(([k,c])=>{if(!col[k])col[k]=c});(o.decks||[]).forEach(d=>{if(!decks.some(x=>x.name===d.name))decks.push(d)});(o.wish||[]).forEach(w=>{if(!wish.some(x=>x.name===w.name))wish.push(w)});Object.entries(o.roles||{}).forEach(([k,v])=>{if(!ROLE_OV[k])ROLE_OV[k]=v});save();saveDecks();saveWish();saveRoles()}
 // the sync decision
-async function syncNow(manual,again){if(SY.busy||SY.pending||!SY.uid)return;SY.busy=true;SY.t0=Date.now();SY.conflict=false;SY.err='';syStatus();
+async function syncNow(manual,again){if(SY.busy||SY.pending||!SY.uid)return;if(!navigator.onLine&&!manual){syStatus();return}SY.busy=true;SY.t0=Date.now();SY.conflict=false;SY.err='';syStatus();
 try{const row=(await rowGet('updated_at,device'))[0],lc=+localStorage.getItem('grimoire_localchg')||0,changed=lc>0&&lc>=(SY.lastSync||0);
 if(!row){if(hasLocal()){if(!await uploadArchive())throw new Error('Could not save to the cloud. Try again.')}else{SY.lastSync=SY.t0||Date.now();syncSave()}}
 else if(!SY.remoteTs){if(!hasLocal()){if(!await applyFromCloud()&&!again){SY.busy=false;return syncNow(manual,true)}}else askConflict(row,'first')}
@@ -655,16 +658,29 @@ else if(r=='merge'){const cur=await fetchRemote();mergeArchive(await unpackArchi
 catch(x){SY.err=x.message}finally{SY.busy=false;syStatus()}};
 // status and screens
 function syStatus(){const el=$('#sy'),on=!!SY.uid;let t,c='lnk';
-if(!on)t='Cloud: signed out';else if(SY.err){t='Cloud: problem';c='lnk warn'}else if(SY.conflict||SY.pending){t='Cloud: needs a decision';c='lnk warn'}else if(SY.busy)t='Cloud: syncing…';else t='Cloud: synced '+ago(SY.lastSync);
+if(!on)t='Cloud: signed out';else if(!navigator.onLine){t='Cloud: offline, changes kept on this device'}else if(SY.err){t='Cloud: problem';c='lnk warn'}else if(SY.conflict||SY.pending){t='Cloud: needs a decision';c='lnk warn'}else if(SY.busy)t='Cloud: syncing…';else t='Cloud: synced '+ago(SY.lastSync);
 el.textContent=t;el.className=c;$('#syin').hidden=on;$('#syon').hidden=!on;$('#syemail').textContent=SY.email||'';
-$('#symsg').className=SY.err?'warn':'mut';$('#symsg').textContent=SY.err||(on?(SY.conflict?'Waiting for you to choose how to combine the two copies. Press Sync now to be asked again.':'Everything is up to date.'):'Not signed in. Your data is only saved on this device.');
+$('#symsg').className=SY.err?'warn':'mut';$('#symsg').textContent=SY.err||(on?(!navigator.onLine?'You are offline. Changes are saved on this device and will upload when you are back online.':SY.conflict?'Waiting for you to choose how to combine the two copies. Press Sync now to be asked again.':'Everything is up to date.'):'Not signed in. Your data is only saved on this device.');
 $('#sydet').textContent=on?`Last sync: ${ago(SY.lastSync)}. This device: ${SY.device}.`:''}
 async function doSignIn(){const m=$('#symsg');m.className='mut';m.textContent='Signing in…';try{await signIn($('#syem').value.trim(),$('#sypw').value);$('#sypw').value='';SY.err='';syStatus();await syncNow(true)}catch(e){SY.err=e instanceof TypeError?'Cannot reach the cloud. Check your connection.':e.message;syStatus()}}
 function syncInit(){syStatus();setInterval(syStatus,30000);
 $('#sy').onclick=()=>document.querySelector('nav [data-t=sync]').click();$('#sysi').onclick=doSignIn;$('#sypw').onkeydown=e=>{if(e.key=='Enter')doSignIn()};
 $('#sysn').onclick=()=>syncNow(true);$('#syso').onclick=()=>signOut();
 if(SY.uid)syncNow();
-addEventListener('online',()=>{if(SY.uid&&!SY.conflict)syncNow()});
+addEventListener('online',()=>{syStatus();if(SY.uid&&!SY.conflict)syncNow()});addEventListener('offline',syStatus);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.uid&&!SY.conflict&&Date.now()-(SY.lastSync||0)>6e4)syncNow()})}
+// Installable app, offline copy and update notice
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>setTimeout(instInfo,1500)).catch(()=>{})});
+const APP_V=((document.querySelector('meta[name=grimoire-version]')||{}).content)||'';let lastUpd=0,deferredPrompt=null;
+async function checkUpdate(){if(!location.protocol.startsWith('http')||!navigator.onLine||Date.now()-lastUpd<36e5)return;lastUpd=Date.now();
+try{const r=await _fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/name="grimoire-version" content="([^"]+)"/);if(m&&APP_V&&m[1]!==APP_V)$('#upd').hidden=false}catch(e){}}
+$('#updb').onclick=()=>location.reload();setTimeout(checkUpdate,10000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+function instInfo(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent||''),std=(typeof matchMedia!=='undefined'&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone,t=[];
+t.push(std?'Grimoire is running as an installed app.':ios?'To install on an iPhone or iPad, open this page in Safari, tap the Share button, then Add to Home Screen.':'You can install Grimoire as an app from this page.');
+t.push(!location.protocol.startsWith('http')?'Offline use needs the hosted web address, not a file on disk.':(navigator.serviceWorker&&navigator.serviceWorker.controller)?'Offline use is ready: the app opens without internet, and your collection is already stored on this device.':'Offline use will be ready after the next visit while you are online.');
+$('#instinfo').textContent=t.join(' ')}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#instb').hidden=false});
+$('#instb').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null;$('#instb').hidden=true};
+addEventListener('appinstalled',()=>{$('#instb').hidden=true;instInfo()});instInfo();
 initStore().then(()=>{renderWish();renderDecks();render();syncInit()});
 </script></body></html>
