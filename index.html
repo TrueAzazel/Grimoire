@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="grimoire-version" content="2026-12-29.1"><meta name="theme-color" content="#16222b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grimoire"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Grimoire: MTG Archive and Deck Doctor</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="grimoire-version" content="2026-12-30.1"><meta name="theme-color" content="#16222b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grimoire"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Grimoire: MTG Archive and Deck Doctor</title>
 <style>
 :root{--bg:#16222b;--pn:#1f303b;--pn2:#26394a;--tx:#ece6d2;--mut:#9fb0b8;--ac:#dcb44c;--bad:#e07a5f;--ok:#7fc29b;--ln:#33495a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
@@ -31,6 +31,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:.35rem .5rem;border-bott
 .lbr{display:flex;gap:1rem;flex-wrap:wrap}.lbimg{width:280px;max-width:100%;border-radius:12px}
 .chip{display:inline-block;margin:.15rem;padding:0 .5rem;border-radius:9px;font-size:.8rem;background:var(--pn2)}
 .chip.legal{color:var(--ok)}.chip.banned{color:var(--bad)}.chip.restricted{color:var(--ac)}.chip.not_legal,.chip.unknown{color:var(--mut)}
+.b.on{background:var(--ac);color:#1b1a12;border-color:var(--ac)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.5rem;margin:.5rem 0}
+.tile{display:block;text-align:left;width:100%;background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:.7rem .9rem;color:var(--tx);font:inherit;cursor:pointer}.tile.on{border-color:var(--ac);background:#2d3d34}
+.gwprog{height:6px;background:var(--pn2);border-radius:3px;overflow:hidden;margin-bottom:.5rem}.gwprog i{display:block;height:100%;background:var(--ac)}
+.gwbar{position:sticky;bottom:0;display:flex;gap:.5rem;padding:.6rem 0;background:var(--pn);border-top:1px solid var(--ln);margin-top:1rem}
+.mini{display:flex;gap:2px;align-items:flex-end;height:28px;margin-top:.3rem}.mini i{flex:1;background:var(--ac);border-radius:2px 2px 0 0}
+.pip{display:inline-block;width:1.1rem;height:1.1rem;border-radius:50%;margin-right:.35rem;vertical-align:middle;border:1px solid #0006}.pipW{background:#f3ead0}.pipU{background:#5aa0d8}.pipB{background:#6b5b66}.pipR{background:#d9674b}.pipG{background:#5aa56b}.pipC{background:#b9b9b9}
 .wrap{overflow-x:auto}video,canvas.pv{max-width:100%;border-radius:8px;background:#000}.cardimg{width:150px;border-radius:8px}
 .bars{display:flex;gap:.4rem;align-items:flex-end;height:90px}.bars div{flex:1;text-align:center;font-size:.75rem}.bars i{display:block;background:var(--ac);border-radius:3px 3px 0 0;margin-bottom:2px}
 .meter{height:8px;background:var(--pn2);border-radius:4px;overflow:hidden;min-width:90px}.meter i{display:block;height:100%}
@@ -55,12 +62,17 @@ h4{margin:.75rem 0 .25rem}
 <div class="box"><h2>Add by name</h2><div class="row"><input id="nm" placeholder="Type part of a name, e.g. Urza" style="flex:1;min-width:220px"><datalist id="ac"></datalist><input id="q" type="number" min="1" value="1" style="width:70px" aria-label="Quantity"><button class="b p" id="find">Search</button></div>
 <div id="sug"></div><div id="hit" class="row"></div></div></section>
 
-<section id="deck"><div class="box"><h2>Build a Commander deck from cards you own</h2>
+<section id="deck"><div class="row seg" id="dmode"><button class="b on" data-dm="guided">Guided</button><button class="b" data-dm="adv">Advanced</button></div>
+<div class="box" id="gw"><div class="gwprog" id="gwprog"></div><div class="row" id="gwchips"></div><div id="gwb"></div><div class="gwbar"><button class="b" id="gwback">Back</button><button class="b p" id="gwnext" style="flex:1">Next</button></div></div>
+<div class="box" id="adv"><h2>Build a Commander deck from cards you own</h2>
 <div class="row"><select id="own"><option value="">Legendary creatures you own</option></select><input id="cmd" placeholder="or type any commander" style="flex:1;min-width:200px"><button class="b p" id="go">Build and analyse</button></div><div id="csug"></div>
 <div class="row"><label><input type="checkbox" id="bud"> Budget mode</label><label>Max price per card (US$) <input id="cap" type="number" min="0.5" step="0.5" value="3" style="width:80px"></label><label>Target bracket <select id="tb"><option value="">Any</option><option value="2">1 to 2</option><option value="3">3 Clash</option><option value="4">4 High-Power</option><option value="5">5 Unlimited</option></select></label><label>Format <select id="fmt"><option value="commander">Commander</option><option value="duel">Duel Commander</option><option value="paupercommander">Pauper Commander</option><option value="predh">PreDH</option></select></label></div>
 <p class="mut">Pulls inclusion rates from EDHREC and fills the deck with cards you own, within the commander's colour identity. Basic lands are assumed available.</p>
 <details class="box" id="bopts"><summary>More options: card pool, must include, keep out, avoid</summary>
 <div class="row"><label>Card pool <select id="pool"><option value="own">My collection</option><option value="free">My collection, not in other decks</option><option value="fill">My collection, not in other decks, plus purchases to fill gaps</option></select></label></div>
+<div class="row"><label>Playstyle <select id="style"><option value="">No preference</option><option value="aggro">Aggro</option><option value="mid">Midrange</option><option value="control">Control</option><option value="engine">Engine</option></select></label><label>Spend up to (US$) on new cards <input id="tot" type="number" min="0" step="10" placeholder="no limit" style="width:110px"></label></div>
+<p class="mut">Leave the amount blank for no limit when the pool includes purchases. An amount above 0 switches the pool to purchases. Enter 0 to spend nothing.</p>
+<div class="row"><b>Themes (up to 3):</b><span id="advth"></span></div>
 <div class="row"><b>Avoid:</b><label><input type="checkbox" id="av-mld"> Mass land denial</label><label><input type="checkbox" id="av-xt"> Extra turns</label><label><input type="checkbox" id="av-tut"> Tutors</label><label><input type="checkbox" id="av-gc"> Game Changers</label></div>
 <div class="row"><b>Must include</b><input id="inc" placeholder="Type part of a card name" style="flex:1;min-width:200px"></div><div id="incr"></div><div class="row" id="incs"></div>
 <div class="row"><b>Keep out</b><input id="exc" placeholder="Type part of a card name" style="flex:1;min-width:200px"></div><div id="excr"></div><div class="row" id="excs"></div>
@@ -186,9 +198,10 @@ return rec}catch(e){return{}}}
 function availFor(cmdName,pool){const other=decks.find(d=>(d.cmdr||(!d.src?d.name:''))===cmdName),used={};
 decks.forEach(d=>{if(d===other)return;new Set([...d.cards,...(d.cmdr?[d.cmdr]:d.src?[]:[d.name])]).forEach(n=>{const k=n.toLowerCase();used[k]=(used[k]||0)+1})});
 return c=>pool==='own'||c.qty>(used[c.name.toLowerCase()]||0)}
-const readOpts=()=>({pool:$('#pool').value||'own',must:MUST.slice(),ban:BAN.slice(),avoid:{mld:$('#av-mld').checked,xt:$('#av-xt').checked,tut:$('#av-tut').checked,gc:$('#av-gc').checked}});
+const readOpts=()=>{const tv=($('#tot').value||'').trim(),tot=tv===''?null:Math.max(0,+tv||0);let pool=$('#pool').value||'own';if(tot>0)pool='fill';else if(tot===0&&pool==='fill')pool='free';
+return{pool,tot,style:PLAN.style,themes:PLAN.themes.slice(),must:MUST.slice(),ban:BAN.slice(),avoid:{mld:$('#av-mld').checked,xt:$('#av-xt').checked,tut:$('#av-tut').checked,gc:$('#av-gc').checked}}};
 const avoidOK=(c,av)=>!((av.mld&&isMLD(c))||(av.xt&&isXT(c))||(av.tut&&isTutor(c))||(av.gc&&GC.has(c.name)));
-function applyOpts(d){if(d.fmt)$('#fmt').value=d.fmt;$('#pool').value=d.pool||'own';MUST=(d.must||[]).slice();BAN=(d.ban||[]).slice();const a=d.avoid||{};$('#av-mld').checked=!!a.mld;$('#av-xt').checked=!!a.xt;$('#av-tut').checked=!!a.tut;$('#av-gc').checked=!!a.gc;drawPick()}
+function applyOpts(d){if(d.fmt)$('#fmt').value=d.fmt;$('#pool').value=d.pool||'own';PLAN.style=d.style||'';PLAN.themes=(d.themes||[]).slice();$('#style').value=PLAN.style;$('#tot').value=d.tot==null?'':d.tot;drawAdvTh();MUST=(d.must||[]).slice();BAN=(d.ban||[]).slice();const a=d.avoid||{};$('#av-mld').checked=!!a.mld;$('#av-xt').checked=!!a.xt;$('#av-tut').checked=!!a.tut;$('#av-gc').checked=!!a.gc;drawPick()}
 // must-include and keep-out pickers
 function drawPick(){const f=(l,k)=>l.map((n,i)=>`<span class="tag">${esc(n)} <button class="lnk" data-rm="${k}" data-i="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')+` <span class="mut">${l.length} / 15</span>`;$('#incs').innerHTML=f(MUST,'must');$('#excs').innerHTML=f(BAN,'ban')}
 function pickAdd(list,name,res,inp){if(list.length>=15||list.some(n=>n.toLowerCase()===name.toLowerCase()))return;list.push(name);$(res).innerHTML='';$(inp).value='';drawPick()}
@@ -202,9 +215,9 @@ drawPick();
 // deck list (by type or by function), quotas and prices
 const typeOf=c=>isLand(c)?'Lands':/Creature/.test(c.type||'')?'Creatures':/Planeswalker/.test(c.type||'')?'Planeswalkers':/Instant/.test(c.type||'')?'Instants':/Sorcery/.test(c.type||'')?'Sorceries':/Artifact/.test(c.type||'')?'Artifacts':/Enchantment/.test(c.type||'')?'Enchantments':'Other';
 const funcOf=c=>isLand(c)?'Lands':(['ramp','draw','removal','wipe'].find(r=>roles(c).includes(r))?ROLEN[['ramp','draw','removal','wipe'].find(r=>roles(c).includes(r))]:'Other spells');
-function drawList(){const el=$('#dlc');if(!CUR||!el)return;const{cmd,deck,basics,rec,buySet,cmdOwned}=CUR,nbT=Object.values(basics).reduce((a,b)=>a+b,0);
+function drawList(){const el=$('#dlc');if(!CUR||!el)return;const{cmd,deck,basics,rec,buySet,cmdOwned,themes=[]}=CUR,nbT=Object.values(basics).reduce((a,b)=>a+b,0);
 const st=c=>buySet.has(c.name)?`<span class="tag warn">Buy${c.price?' $'+c.price.toFixed(2):''}</span>`:'<span class="tag">Owned</span>';
-const row=c=>{const r=rec[c.name],rl=isLand(c)?[]:roles(c).map(x=>ROLEN[x]),note=NOTES?`<div class="mut">${[...rl,r?'in '+Math.round(r.inc*100)+'% of decks':''].filter(Boolean).join(' · ')}</div>`:'';
+const row=c=>{const r=rec[c.name],rl=isLand(c)?[]:roles(c).map(x=>ROLEN[x]),note=NOTES?`<div class="mut">${[...rl,...themes.filter(k=>THEMES[k]&&themeHit(k,c)).map(k=>THEMES[k].l),r?'in '+Math.round(r.inc*100)+'% of decks':''].filter(Boolean).join(' · ')}</div>`:'';
 return`<tr><td><button class="lnk" data-lb="${esc(c.name)}">${esc(c.name)}</button> <span class="mut">${esc(c.mana||'')}</span>${gcTag(c)}${note}</td><td>${st(c)}</td></tr>`};
 const order=LISTV=='type'?['Creatures','Planeswalkers','Instants','Sorceries','Artifacts','Enchantments','Other','Lands']:['Ramp','Card draw','Removal','Board wipes','Other spells','Lands'],g={};
 deck.forEach(c=>{(g[(LISTV=='type'?typeOf:funcOf)(c)]=g[(LISTV=='type'?typeOf:funcOf)(c)]||[]).push(c)});
@@ -222,34 +235,35 @@ if(!Object.keys(col).length){out.innerHTML='<p class="warn">Add some cards first
 const o=readOpts();out.innerHTML='<p class="mut">Looking up the commander and EDHREC data…</p>';
 try{const cr=await fetch(API+'/cards/named?fuzzy='+encodeURIComponent(q));if(!cr.ok){out.innerHTML='<p class="warn">Commander not found. Check the spelling.</p>';return}
 const cmd=slim(await cr.json());await loadGC();const rec=await getRec(cmd.name),edOK=Object.keys(rec).length>0;
-const score=c=>{const r=rec[c.name];return r?r.inc+Math.max(0,r.syn)*.3:(c.rank?.05*(1-Math.min(c.rank,30000)/30000):0)};
+const sc0=c=>{const r=rec[c.name];return r?r.inc+Math.max(0,r.syn)*.3:(c.rank?.05*(1-Math.min(c.rank,30000)/30000):0)},SCM=new Map(),score=c=>{let v=SCM.get(c);if(v===undefined){v=sc0(c)+styleB(c,o.style)+themeB(c,o.themes);SCM.set(c,v)}return v},Q=quotaFor(o.style),LT=landsFor(o.style),ST=99-LT;
 const avail=availFor(cmd.name,o.pool==='own'?'own':'free'),banSet=new Set(o.ban.map(n=>n.toLowerCase())),mustSet=new Set(o.must.map(n=>n.toLowerCase())),notes=[];
 const legalHere=c=>c.ci&&c.type&&c.ci.every(x=>cmd.ci.includes(x))&&c.name!==cmd.name&&!isBasic(c)&&fOK(c)&&!banSet.has(c.name.toLowerCase());
 let pool=Object.values(col).filter(c=>legalHere(c)&&avail(c)&&avoidOK(c,o.avoid)&&!mustSet.has(c.name.toLowerCase())).sort((a,b)=>score(b)-score(a));
 if(FMT!=='commander'){const top=pool.slice(0,400);await ensureData(top);pool=top.filter(c=>fOK(c))}
-const mustCards=[],buySet=new Set();
+const mustCards=[],buySet=new Set(),BUD={left:o.pool==='fill'&&o.tot!=null?o.tot:Infinity};
 if(o.must.length){const missing=o.must.filter(n=>!(col[n.toLowerCase()]&&col[n.toLowerCase()].type)),m=missing.length?await lookup(missing):{};
 for(const n of o.must){const k=n.toLowerCase();let c=col[k],buy=false;
 if(c&&c.type)buy=!avail(c);else{const s=m[k]||m[n.split(' // ')[0].toLowerCase()];if(!s){notes.push(`${n} was not found, so it was left out.`);continue}c=slim(s);buy=true}
 if(!(c.ci&&c.ci.every(x=>cmd.ci.includes(x))&&fOK(c)&&c.name!==cmd.name)){notes.push(`${c.name} was left out: it is outside the commander's colours or not legal in this format.`);continue}
-mustCards.push({c,buy})}}
+if(buy&&BUD.left!==Infinity)BUD.left-=c.price||0;mustCards.push({c,buy})}}
 const ownedAll=new Set(Object.keys(col).filter(k=>col[k].qty>0));let sugAll=[];
 if(edOK){const availOwned=new Set(Object.values(col).filter(c=>c.type&&avail(c)).map(c=>c.name.toLowerCase()));
 const cand=pickCand(Object.values(rec).filter(c=>!availOwned.has(c.name.toLowerCase())&&!mustSet.has(c.name.toLowerCase())&&!BASICN.test(c.name)).sort((a,b)=>b.inc-a.inc),o.pool==='fill'?(bud?220:160):(bud?120:45));
 const m=await lookup(cand.map(c=>c.name));sugAll=cand.map(c=>{const s=m[c.name.toLowerCase()];return s?{...c,...slim(s),rl:roles(slim(s))}:null}).filter(c=>c&&legalHere(c))}
 const gst={g:0,f:0,e:0},bump=c=>{if(GC.has(c.name)){gst.g++;if(isFM(c))gst.f++}if(isXT(c))gst.e++},spells=[],lands=[];
 mustCards.forEach(({c,buy})=>{(isLand(c)?lands:spells).push(c);bump(c);if(buy)buySet.add(c.name)});
-spells.push(...take(pool.filter(c=>!isLand(c)),Math.max(0,62-spells.length),gst));
+spells.push(...take(pool.filter(c=>!isLand(c)),Math.max(0,ST-spells.length),gst));
 const fillC=sugAll.filter(c=>avoidOK(c,o.avoid)&&(!bud||(c.price>0&&c.price<=cap)));
-if(o.pool==='fill'&&spells.length<62){const cn0={ramp:0,draw:0,removal:0,wipe:0};spells.forEach(c=>roles(c).forEach(r=>cn0[r]++));const gp=Object.keys(TARGET).filter(r=>cn0[r]<TARGET[r]);
-const add=take(fillC.filter(c=>!isLand(c)).sort((a,b)=>(b.rl.some(r=>gp.includes(r))-a.rl.some(r=>gp.includes(r)))||b.inc-a.inc),62-spells.length,gst);add.forEach(c=>buySet.add(c.name));spells.push(...add)}
+const dens=c=>BUD.left===Infinity?score(c):score(c)/Math.max(.25,c.price||1);
+if(o.pool==='fill'&&spells.length<ST){const cn0={ramp:0,draw:0,removal:0,wipe:0};spells.forEach(c=>roles(c).forEach(r=>cn0[r]++));const gp=Object.keys(Q).filter(r=>cn0[r]<Q[r]);
+const add=take(fillC.filter(c=>!isLand(c)).sort((a,b)=>(b.rl.some(r=>gp.includes(r))-a.rl.some(r=>gp.includes(r)))||dens(b)-dens(a)),ST-spells.length,gst,BUD);add.forEach(c=>buySet.add(c.name));spells.push(...add)}
 lands.push(...take(pool.filter(c=>isLand(c)&&score(c)>.02),Math.max(0,15-lands.length),gst));
-if(o.pool==='fill'&&lands.length<15){const add=take(fillC.filter(c=>isLand(c)&&c.inc>=.2).sort((a,b)=>b.inc-a.inc),Math.min(8,15-lands.length),gst);add.forEach(c=>buySet.add(c.name));lands.push(...add)}
+if(o.pool==='fill'&&lands.length<15){const add=take(fillC.filter(c=>isLand(c)&&c.inc>=.2).sort((a,b)=>dens(b)-dens(a)),Math.min(8,15-lands.length),gst,BUD);add.forEach(c=>buySet.add(c.name));lands.push(...add)}
 const deck=[...spells,...lands],inDeckN=new Set(deck.map(c=>c.name));
-const BN={W:'Plains',U:'Island',B:'Swamp',R:'Mountain',G:'Forest'},nb=Math.max(0,37-lands.length),cs=cmd.ci.length?cmd.ci:['C'],basics={};for(let i=0;i<nb;i++){const n=BN[cs[i%cs.length]]||'Wastes';basics[n]=(basics[n]||0)+1}
-const open=99-spells.length-37,cnt={ramp:0,draw:0,removal:0,wipe:0};spells.forEach(c=>roles(c).forEach(r=>cnt[r]++));
+const BN={W:'Plains',U:'Island',B:'Swamp',R:'Mountain',G:'Forest'},nb=Math.max(0,LT-lands.length),cs=cmd.ci.length?cmd.ci:['C'],basics={};for(let i=0;i<nb;i++){const n=BN[cs[i%cs.length]]||'Wastes';basics[n]=(basics[n]||0)+1}
+const open=99-spells.length-LT,cnt={ramp:0,draw:0,removal:0,wipe:0};spells.forEach(c=>roles(c).forEach(r=>cnt[r]++));
 const curve=Array(8).fill(0);spells.forEach(c=>curve[Math.min(7,Math.floor(c.cmc))]++);const mx=Math.max(1,...curve),avg=spells.length?spells.reduce((s,c)=>s+c.cmc,0)/spells.length:0;
-const gaps=Object.keys(TARGET).filter(r=>cnt[r]<TARGET[r]);
+const gaps=Object.keys(Q).filter(r=>cnt[r]<Q[r]);
 let sug=sugAll.filter(c=>!ownedAll.has(c.name.toLowerCase())&&!inDeckN.has(c.name)&&avoidOK(c,o.avoid)&&gcOK(c,gst)).sort((a,b)=>(b.rl.some(r=>gaps.includes(r))-a.rl.some(r=>gaps.includes(r)))||b.inc-a.inc);
 let shown=sug.filter(c=>!isLand(c)).slice(0,15),est=0;
 if(bud){const used=new Set(shown.filter(c=>!(c.price>cap)).map(c=>c.name)),fine=sug.filter(c=>!isLand(c)&&c.price>0&&c.price<=cap);
@@ -258,20 +272,25 @@ est=shown.reduce((s,c)=>s+(c.price>cap?(c.alt?c.alt.price:0):(c.price||0)),0)}
 const landBuy=sug.filter(c=>isLand(c)&&(!bud||(c.price>0&&c.price<=cap))).slice(0,6);if(bud)est+=landBuy.reduce((s,c)=>s+c.price,0);
 const cuts=spells.filter(c=>!mustSet.has(c.name.toLowerCase())&&(!rec[c.name]||rec[c.name].inc<.1)).sort((a,b)=>score(a)-score(b)).slice(0,8);
 WSRC=cmd.name;await ensureData([...deck,cmd]);const chk=checkHTML(cmd,deck,basics,0);
-const cmdOwned=!!(col[cmd.name.toLowerCase()]&&col[cmd.name.toLowerCase()].qty>0);CUR={cmd,deck,basics,rec,buySet,cmdOwned};
+const cmdOwned=!!(col[cmd.name.toLowerCase()]&&col[cmd.name.toLowerCase()].qty>0);CUR={cmd,deck,basics,rec,buySet,cmdOwned,themes:o.themes};
 const U=usage(),inD=new Set(deck),bS=pool.filter(c=>!inD.has(c)&&!isLand(c)&&gcOK(c,gst)).slice(0,12),bL=pool.filter(c=>!inD.has(c)&&isLand(c)&&gcOK(c,gst)).slice(0,6),lcuts=lands.slice().sort((a,b)=>score(a)-score(b));
 const benchHTML=(bS.length||bL.length)?`<p class="mut">Cards you own that fit this commander but did not make the list. Spells are compared with your weakest spells, and lands with your weakest lands.</p>${bS.length?`<h4>Spells</h4><div class="wrap">${swapRows(bS,cuts,score,U,gaps,rec)}</div>`:''}${bL.length?`<h4>Lands</h4><div class="wrap">${swapRows(bL,lcuts,score,U,gaps,rec)}</div>`:''}`:'<p class="mut">You own no other cards that fit this commander. Everything you own that fits is already in the deck.</p>';
 const meter=(n,t)=>`<div class="meter"><i style="width:${Math.min(100,n/t*100)}%;background:${n>=t?'var(--ok)':'var(--bad)'}"></i></div>`;
 const nbT=Object.values(basics).reduce((a,b)=>a+b,0),size=1+deck.length+nbT,lt=lands.length+nb;
-const qrows=[['ramp','Mana ramp'],['draw','Card draw'],['removal','Removal and interaction'],['wipe','Board wipes']].map(([k,l])=>`<tr><td>${l}</td><td>${cnt[k]} / ${TARGET[k]}</td><td>${meter(cnt[k],TARGET[k])}</td></tr>`).join('')+`<tr><td>Lands</td><td>${lt} / 37</td><td>${meter(lt,37)}</td></tr><tr><td>Deck size</td><td>${size} / 100</td><td>${meter(size,100)}</td></tr>`;
-const below=gaps.length+(lt<37?1:0)+(size!==100?1:0),qstat=below?`<span class="warn">${below} below target</span>`:'<span class="good">All met</span>';
+const qrows=[['ramp','Mana ramp'],['draw','Card draw'],['removal','Removal and interaction'],['wipe','Board wipes']].map(([k,l])=>`<tr><td>${l}</td><td>${cnt[k]} / ${Q[k]}</td><td>${meter(cnt[k],Q[k])}</td></tr>`).join('')+`<tr><td>Lands</td><td>${lt} / ${LT}</td><td>${meter(lt,LT)}</td></tr><tr><td>Deck size</td><td>${size} / 100</td><td>${meter(size,100)}</td></tr>`;
+const below=gaps.length+(lt<LT?1:0)+(size!==100?1:0),qstat=below?`<span class="warn">${below} below target</span>`:'<span class="good">All met</span>';
 const owndN=deck.length-buySet.size,list=Object.entries(basics).map(([n,k])=>`${k} ${n}`).join(', ');
+const spent=BUD.left===Infinity?null:o.tot-BUD.left,bt=boughtText(deck,buySet),
+planLine=(o.style||o.themes.length)?`${o.style?`Playstyle <b>${PLAYS[o.style].label}</b>. `:''}${o.themes.length?`Themes <b>${o.themes.map(k=>THEMES[k].l).join(', ')}</b>.`:''}<br>`:'',
+budgetLine=spent!=null?`<p>Spending limit <b>$${o.tot}</b>: spent <b>$${spent.toFixed(2)}</b>${spent>o.tot?' (over budget because of must-include cards)':''}. ${esc(bt)}</p>`:(bt?`<p>${esc(bt)}</p>`:''),
+themeBox=o.themes.length?`<div class="box"><h3>Themes</h3><table><tr><th>Theme</th><th>Cards in this deck</th><th>You own that fit</th></tr>${o.themes.map(k=>{const n=deck.filter(c=>themeHit(k,c)).length,own=themeCounts(cmd.ci)[k];return`<tr><td>${THEMES[k].l}</td><td>${n} ${n<10?'<span class="warn">thin</span>':''}</td><td>${own}</td></tr>`}).join('')}</table><p class="mut">Cards are matched to themes by their rules text. A theme needs about 10 or more cards to feel strong.</p></div>`:'';
 const txt='Commander\n1 '+cmd.name+'\n\nDeck\n'+deck.map(c=>'1 '+c.name).join('\n')+'\n'+Object.entries(basics).map(([n,k])=>k+' '+n).join('\n');
-out.innerHTML=`<div class="box"><div class="row"><img class="cardimg" src="${esc(cmd.img)}" alt="${esc(cmd.name)}"><div><h2>${esc(cmd.name)}</h2><p class="mut">${esc(cmd.type)}<br>${owndN} owned cards${buySet.size?` and ${buySet.size} to buy`:''}, plus ${list||'no basics'}.<br>${open>0?`<span class="warn">${open} spell slots are still open.</span> ${o.pool==='fill'?'No more matching cards could be found.':'You do not own enough matching cards to fill them. Try the purchases option under More options.'}`:'<span class="good">All 99 slots are filled.</span>'}</p>${notes.map(n=>`<p class="warn">${esc(n)}</p>`).join('')}<button class="b" id="cp">Copy deck list</button> <button class="b p" id="sv">Save to My decks</button> <span id="cpd" class="good"></span>${edOK?'':'<p class="warn">EDHREC could not be reached from the browser, so cards were ranked by Scryfall popularity and purchase suggestions are unavailable.</p>'}</div></div></div>
+out.innerHTML=`<div class="box"><div class="row"><img class="cardimg" src="${esc(cmd.img)}" alt="${esc(cmd.name)}"><div><h2>${esc(cmd.name)}</h2><p class="mut">${esc(cmd.type)}<br>${owndN} owned cards${buySet.size?` and ${buySet.size} to buy`:''}, plus ${list||'no basics'}.<br>${planLine}${open>0?`<span class="warn">${open} spell slots are still open.</span> ${o.pool==='fill'?(BUD.left!==Infinity?'The budget ran out or no more matching cards could be found.':'No more matching cards could be found.'):'You do not own enough matching cards to fill them. Try the purchases option under More options.'}`:'<span class="good">All 99 slots are filled.</span>'}</p>${notes.map(n=>`<p class="warn">${esc(n)}</p>`).join('')}<button class="b" id="cp">Copy deck list</button> <button class="b p" id="sv">Save to My decks</button> <span id="cpd" class="good"></span>${edOK?'':'<p class="warn">EDHREC could not be reached from the browser, so cards were ranked by Scryfall popularity and purchase suggestions are unavailable.</p>'}</div></div></div>
 <div class="g2"><div class="box"><h3>Quotas ${qstat}</h3><table>${qrows}<tr><td>Average mana value</td><td>${avg.toFixed(2)}</td><td class="mut">${avg>3.4?'High, consider cheaper cards':'Reasonable'}</td></tr></table>
 <p class="mut">Role counts are estimated from card text and are a guide only. You can correct any card's roles in a saved deck.</p></div>
 <div class="box"><h3>Mana curve (spells)</h3><div class="bars">${curve.map((n,i)=>`<div><i style="height:${n/mx*70}px"></i>${n}<br><span class="mut">${i==7?'7+':i}</span></div>`).join('')}</div></div></div>
-<div class="box"><h3>What it costs</h3>${priceHTML()}</div>
+${themeBox}
+<div class="box"><h3>What it costs</h3>${budgetLine}${priceHTML()}</div>
 ${chk}
 <div class="box"><h3>Upgrades from your collection</h3>${benchHTML}</div>
 ${edOK?`<div class="box"><h3>Potential purchases</h3><p class="mut">Most-played cards for this commander that you do not own. Cards that fill a gap in your deck come first.</p>${bud?`<p>Budget mode: cards over US$${cap.toFixed(2)} show a cheaper card with a similar role. Estimated cost of this list: <b>US$${est.toFixed(2)}</b>.</p>`:''}<div class="wrap"><table><tr><th>Card</th><th>In decks</th><th>Role</th><th>Price</th>${bud?'<th>Budget swap</th>':''}</tr>${shown.map(c=>`<tr><td>${esc(c.name)}${gcTag(c)} ${wbtn(c)}</td><td>${Math.round(c.inc*100)}%</td><td>${isLand(c)?'<span class="tag">land</span>':''}${c.rl.map(r=>`<span class="tag">${r}${gaps.includes(r)?' (needed)':''}</span>`).join('')}</td><td>${c.price?'$'+c.price.toFixed(2):'n/a'}</td>${bud?`<td>${c.price>cap?(c.alt?`${esc(c.alt.name)} <span class="mut">${Math.round(c.alt.inc*100)}% of decks, $${c.alt.price.toFixed(2)}</span> ${wbtn(c.alt)}`:'<span class="warn">No cheaper match found</span>'):'<span class="good">Within budget</span>'}</td>`:''}</tr>`).join('')}</table></div></div>
@@ -280,11 +299,11 @@ ${edOK?`<div class="box"><h3>Potential purchases</h3><p class="mut">Most-played 
 <div class="box"><h3>Deck list</h3><div class="row seg" id="dlv"><button class="b on" data-lv="type">By type</button><button class="b" data-lv="func">By function</button><button class="b" data-nt="off">Compact</button><button class="b on" data-nt="on">With notes</button></div><div class="wrap" id="dlc"></div></div>`;
 drawList();
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#cpd').textContent='Copied. Paste into Moxfield or Archidekt.'}catch(e){$('#cpd').textContent='Copy blocked by the browser.'}}
-$('#sv').onclick=()=>{const had=decks.some(x=>x.name===cmd.name);saveDeck({name:cmd.name,cmdr:cmd.name,fmt:FMT,pool:o.pool,must:o.must,ban:o.ban,avoid:o.avoid,img:cmd.img,ci:cmd.ci,cards:deck.map(c=>c.name),basics,open,avg,cnt:{...cnt},val:deck.reduce((s,c)=>s+(buySet.has(c.name)?0:(c.price||0)),0),date:new Date().toISOString().slice(0,10),txt});$('#cpd').textContent=had?'Saved, replacing the earlier version.':'Saved to My decks.'}
+$('#sv').onclick=()=>{const had=decks.some(x=>x.name===cmd.name);saveDeck({name:cmd.name,cmdr:cmd.name,fmt:FMT,pool:o.pool,tot:o.tot,style:o.style,themes:o.themes,must:o.must,ban:o.ban,avoid:o.avoid,img:cmd.img,ci:cmd.ci,cards:deck.map(c=>c.name),basics,open,avg,cnt:{...cnt},val:deck.reduce((s,c)=>s+(buySet.has(c.name)?0:(c.price||0)),0),date:new Date().toISOString().slice(0,10),txt});$('#cpd').textContent=had?'Saved, replacing the earlier version.':'Saved to My decks.'}
 }catch(e){out.innerHTML='<p class="warn">Something went wrong reaching Scryfall. Check your connection and try again.</p>';console.error(e)}}
 $('#go').onclick=buildDeck;
 // Best commanders for my collection
-async function findCommanders(){const out=$('#bcres'),msg=$('#bcmsg'),btn=$('#bcgo');btn.disabled=true;out.innerHTML='';FMT=$('#fmt').value||'commander';
+async function findCommanders(cfg){cfg=cfg||{};const out=$(cfg.out||'#bcres'),msg=$(cfg.msg||'#bcmsg'),btn=cfg.btn===null?{}:$(cfg.btn||'#bcgo');btn.disabled=true;out.innerHTML='';FMT=$('#fmt').value||'commander';
 try{const pm=$('#pool').value==='own'?'own':'free';
 const cands=Object.values(col).filter(c=>c.type&&c.ci&&((/Legendary/.test(c.type)&&/Creature/.test(c.type))||/can be your commander/i.test(c.oracle||''))&&fOK(c)).sort((a,b)=>(a.rank||99999)-(b.rank||99999)).slice(0,30);
 if(!cands.length){msg.textContent='You do not own any cards that can be a commander yet.';return}
@@ -297,16 +316,128 @@ else res.push({c,n:0,of:0,cov:0,miss:[],fit})}
 res.sort((a,b)=>edhrec?(b.cov-a.cov||b.n-a.n):(b.fit-a.fit));const top=res.slice(0,10);
 if(edhrec)for(let i=0;i<Math.min(6,top.length);i++){const r=top[i];if(!r.of||!r.miss.length)continue;msg.textContent=`Pricing the missing cards for ${r.c.name}…`;const m=await lookup(r.miss);r.cost=r.miss.reduce((s,n)=>{const x=m[n.toLowerCase()]||m[n.split(' // ')[0].toLowerCase()];return s+(x?parseFloat(x.prices&&x.prices.usd)||0:0)},0)}
 msg.textContent=edhrec?'Ranked by how much of each commander\'s most-played cards you already own.':'EDHREC could not be reached from the browser, so this ranks commanders by how many on-colour cards you own.';
-out.innerHTML=top.map(r=>`<div class="row" style="border-bottom:1px solid var(--ln)"><img src="${esc(r.c.img||'')}" alt="" style="width:44px;border-radius:3px"><div style="flex:1;min-width:200px"><b>${esc(r.c.name)}</b>${decks.some(d=>d.cmdr===r.c.name)?' <span class="tag">saved deck</span>':''}<br><span class="mut">${r.of?`You own ${r.n} of its ${r.of} most-played cards (${Math.round(r.cov*100)}% by popularity)${r.cost!=null?`. About US$${r.cost.toFixed(0)} to complete.`:'.'}`:`You own ${r.fit} cards that fit its colours.`}</span></div><button class="b p" data-bc="${esc(r.c.name)}">Build this deck</button></div>`).join('')}
+out.innerHTML=top.map(r=>`<div class="row" style="border-bottom:1px solid var(--ln)"><img src="${esc(r.c.img||'')}" alt="" style="width:44px;border-radius:3px"><div style="flex:1;min-width:200px"><b>${esc(r.c.name)}</b>${decks.some(d=>d.cmdr===r.c.name)?' <span class="tag">saved deck</span>':''}<br><span class="mut">${r.of?`You own ${r.n} of its ${r.of} most-played cards (${Math.round(r.cov*100)}% by popularity)${r.cost!=null?`. About US$${r.cost.toFixed(0)} to complete.`:'.'}`:`You own ${r.fit} cards that fit its colours.`}</span></div><button class="b p" ${cfg.attr||'data-bc'}="${esc(r.c.name)}">${cfg.label||'Build this deck'}</button></div>`).join('')}
 catch(e){msg.textContent='Could not finish. Check your connection and try again.';console.error(e)}finally{btn.disabled=false}}
-$('#bcgo').onclick=findCommanders;
+$('#bcgo').onclick=()=>findCommanders();
 $('#bcres').onclick=e=>{const n=e.target.dataset.bc;if(!n)return;$('#cmd').value=n;$('#csug').innerHTML='';$('#go').click();$('#res').scrollIntoView&&$('#res').scrollIntoView({block:'start'})};
+// ===== Playstyle, themes, total budget and the guided mode =====
+const PLAN={style:'',themes:[]};
+const oo=c=>oc(c).toLowerCase();
+const PLAYS={
+aggro:{label:'Aggro',desc:'Attack early and end the game fast.',hint:'Curve leans 1 to 3 mana',curve:[.02,.20,.30,.22,.14,.08,.03,.01],q:{ramp:8,draw:7,removal:8,wipe:1},lands:35},
+mid:{label:'Midrange',desc:'Solid threats backed by flexible answers.',hint:'Curve leans 3 to 5 mana',curve:[.01,.10,.22,.26,.20,.12,.06,.03],q:{ramp:10,draw:8,removal:8,wipe:2},lands:37},
+control:{label:'Control',desc:'Answer everything, then win late.',hint:'Heavy interaction, high curve',curve:[.01,.07,.17,.22,.22,.16,.09,.06],q:{ramp:10,draw:10,removal:10,wipe:3},lands:38},
+engine:{label:'Engine',desc:'Build a mana and card engine. Combos are not checked.',hint:'Mana and cards first',curve:[.03,.14,.24,.24,.17,.10,.05,.03],q:{ramp:11,draw:11,removal:6,wipe:1},lands:36}};
+const quotaFor=s=>PLAYS[s]?{...PLAYS[s].q}:{...TARGET},landsFor=s=>PLAYS[s]?PLAYS[s].lands:37;
+const styleB=(c,s)=>{const P=PLAYS[s];if(!P||isLand(c))return 0;let b=(P.curve[Math.min(7,Math.floor(c.cmc||0))]-.125)*.6;const r=roles(c);
+if(s=='control'&&(r.includes('removal')||r.includes('draw')||r.includes('wipe')))b+=.05;if(s=='aggro'&&r.includes('wipe'))b-=.1;if(s=='engine'&&(r.includes('ramp')||r.includes('draw')||isTutor(c)))b+=.05;return b};
+const THEMES={
+tokens:{l:'Tokens',d:'Create armies of creature tokens',t:c=>/create [^.]*token|populate|amass|fabricate/.test(oo(c))},
+landfall:{l:'Landfall',d:'Triggers when lands enter',t:c=>/landfall|whenever a land enters|land enters the battlefield under your control|put a land card from your hand onto the battlefield|play an additional land/.test(oo(c))},
+graveyard:{l:'Graveyard',d:'Use your graveyard as a resource',t:c=>/graveyard|flashback|unearth|escape|dredge|delve|disturb|embalm|eternalize/.test(oo(c))},
+reanimator:{l:'Reanimator',d:'Cheat big creatures from the graveyard',t:c=>/return [^.]*creature card[^.]*from [^.]*graveyard to the battlefield|reanimate/.test(oo(c))},
+sacrifice:{l:'Sacrifice',d:'Sacrifice creatures for value',t:c=>/sacrifice|whenever [^.]*dies/.test(oo(c))},
+counters:{l:'+1/+1 counters',d:'Counters and proliferate',t:c=>/\+1\/\+1 counter|proliferate/.test(oo(c))},
+lifegain:{l:'Lifegain',d:'Gain life, then weaponise it',t:c=>/gain [^.]*life|lifelink|whenever you gain life/.test(oo(c))},
+artifacts:{l:'Artifacts',d:'Build around artifact synergies',t:c=>/artifact/.test(oo(c))||/Artifact/.test(c.type||'')},
+enchantments:{l:'Enchantments',d:'Enchantment-based strategies',t:c=>/enchantment|constellation/.test(oo(c))||/Enchantment/.test(c.type||'')},
+spells:{l:'Spellslinger',d:'Instants and sorceries matter',t:c=>/instant or sorcery|whenever you cast (an? )?(instant|sorcery|noncreature)|magecraft|prowess|copy target (instant|sorcery)/.test(oo(c))||/Instant|Sorcery/.test(c.type||'')},
+voltron:{l:'Equipment and auras',d:'Suit up one creature and swing',t:c=>/equip|equipped creature|enchanted creature|attach/.test(oo(c))||/Equipment|Aura/.test(c.type||'')},
+treasure:{l:'Treasure',d:'Treasure tokens for ramp and payoffs',t:c=>/treasure/.test(oo(c))},
+blink:{l:'Blink',d:'Exile and return for value',t:c=>/exile (target|another|up to|each)[^.]*return|flicker|blink/.test(oo(c))},
+mill:{l:'Mill',d:'Fill libraries and graveyards',t:c=>/\bmill|into [^.]*graveyard from [^.]*library/.test(oo(c))},
+xturns:{l:'Extra turns',d:'Take turn after turn',t:c=>isXT(c)},
+walkers:{l:'Planeswalkers',d:'Planeswalker-heavy strategy',t:c=>/Planeswalker/.test(c.type||'')||/planeswalker|loyalty counter/.test(oo(c))},
+clues:{l:'Clues and investigate',d:'Crack Clues for card advantage',t:c=>/investigate|clue/.test(oo(c))},
+draw:{l:'Card draw',d:'Draw cards to trigger and overwhelm',t:c=>/whenever you draw|draw (a|two|three|x|\d+) cards?/.test(oo(c))},
+discard:{l:'Discard',d:'Strip your opponents\' hands bare',t:c=>/discard/.test(oo(c))}};
+const THM=new Map();const themeHit=(k,c)=>{const key=k+'|'+c.name;let v=THM.get(key);if(v===undefined){v=!!THEMES[k].t(c);THM.set(key,v)}return v};
+const themeB=(c,sel)=>{if(!sel.length||isLand(c))return 0;return Math.min(2,sel.filter(k=>THEMES[k]&&themeHit(k,c)).length)*.12};
+function themeCounts(ci){const n={};Object.keys(THEMES).forEach(k=>n[k]=0);Object.values(col).forEach(c=>{if(!c.type||!c.ci||isBasic(c)||!c.ci.every(x=>ci.includes(x)))return;Object.keys(THEMES).forEach(k=>{if(themeHit(k,c))n[k]++})});return n}
+function boughtText(deck,buySet){const b=deck.filter(c=>buySet.has(c.name));if(!b.length)return'';const L=b.filter(isLand),R=b.filter(c=>!isLand(c)&&/Artifact/.test(c.type||'')&&/\badds? (\{|one mana|two mana|three mana)/i.test(oc(c))&&(c.cmc||0)<=2),T=b.filter(isTutor),G=b.filter(c=>GC.has(c.name)),p=[];
+if(L.length)p.push(`${L.length} land${L.length>1?'s':''}`);if(R.length)p.push(`${R.length} mana rock${R.length>1?'s':''} (${R.slice(0,3).map(c=>c.name).join(', ')})`);if(T.length)p.push(`${T.length} tutor${T.length>1?'s':''}`);if(G.length)p.push(`${G.length} Game Changer${G.length>1?'s':''}`);
+return`The purchases are ${b.length} card${b.length>1?'s':''}${p.length?': '+p.join(', '):''}.`}
+const canCmd=c=>(/Legendary/.test(c.type||'')&&/Creature/.test(c.type||''))||/can be your commander/i.test(c.oracle||'');
+// advanced controls for playstyle and themes
+function toggleTheme(k){const i=PLAN.themes.indexOf(k);if(i>=0)PLAN.themes.splice(i,1);else if(PLAN.themes.length<3)PLAN.themes.push(k)}
+function drawAdvTh(){$('#advth').innerHTML=Object.keys(THEMES).map(k=>`<button class="b ${PLAN.themes.includes(k)?'on':''}" data-th="${k}" title="${esc(THEMES[k].d)}">${THEMES[k].l}</button>`).join(' ')+` <span class="mut">${PLAN.themes.length} / 3</span>`}
+$('#advth').onclick=e=>{const k=e.target.dataset.th;if(!k)return;toggleTheme(k);drawAdvTh()};
+$('#style').onchange=e=>{PLAN.style=e.target.value};
+// ---- guided mode
+const GW={step:0,path:'',cols:[],exact:true,card:null,tier:'0',pool:'own',tc:{},ownHTML:'',ownMsg:'',tcnt:null};
+const CN={W:['White','Go wide, protect'],U:['Blue','Draw, counter'],B:['Black','Recur, remove'],R:['Red','Haste, damage'],G:['Green','Ramp, big bodies'],C:['Colourless','Artifacts, Eldrazi']};
+const IDN={WU:'Azorius',UB:'Dimir',BR:'Rakdos',RG:'Gruul',WG:'Selesnya',WB:'Orzhov',UR:'Izzet',BG:'Golgari',WR:'Boros',UG:'Simic',WUB:'Esper',UBR:'Grixis',BRG:'Jund',WRG:'Naya',WUG:'Bant',WBR:'Mardu',WUR:'Jeskai',UBG:'Sultai',WBG:'Abzan',URG:'Temur'};
+const ORD='WUBRG',idKey=cols=>[...ORD].filter(x=>cols.includes(x)).join('');
+const idLabel=cols=>{if(!cols||!cols.length)return'Colourless';const k=idKey(cols);if(k.length==1)return'Mono-'+CN[k][0];if(k.length==4)return'Four colours (no '+CN[[...ORD].find(x=>!k.includes(x))][0]+')';if(k.length==5)return'Five colours';return(IDN[k]||k)+' ('+k.split('').map(x=>CN[x][0]).join('/')+')'};
+const manaNote=n=>n<=1?'Easy mana.':n==2?'A comfortable mana base at this colour count.':n==3?'Needs some fixing.':'Needs a strong mana base.';
+const pips=cols=>(cols&&cols.length?cols:['C']).map(x=>`<span class="pip pip${x}"></span>`).join('');
+const gwSteps=()=>GW.path=='cols'?['start','colours','commander','style','themes','budget','extras','summary']:['start','commander','style','themes','budget','extras','summary'];
+const gwCols=()=>GW.cols.filter(x=>x!='C');
+const gwCI=()=>GW.card?GW.card.ci:gwCols();
+const TIERS=[['0','Nothing','Only cards I already own'],['50','$50','A few key upgrades'],['100','$100','Fix the biggest gaps'],['250','$250','The sweet spot'],['500','$500','Real staples and a better mana base'],['inf','No limit','The best card for every slot']];
+const TBN=[['','Any','No limit'],['2','1 to 2','Casual'],['3','3','Clash'],['4','4','High-Power'],['5','5','Unlimited']];
+function gwIdq(){if(GW.path!=='cols'||!GW.cols.length)return'';const k=GW.cols.includes('C')?'c':idKey(gwCols()).toLowerCase();return GW.exact||GW.cols.includes('C')?` id=${k}`:` id<=${k}`}
+function gwRow(s,extra){GW.tc[s.name]=s;const own=col[s.name.toLowerCase()];return`<div class="row" style="border-bottom:1px solid var(--ln)"><img src="${esc(s.img||'')}" alt="" style="width:44px;border-radius:3px"><div style="flex:1;min-width:180px"><b>${esc(s.name)}</b>${own&&own.qty?' <span class="tag">you own</span>':''}<br><span class="mut">${esc(s.type||'')}${s.price?', $'+s.price.toFixed(2):''}${extra||''}</span></div><button class="b p" data-gch="${esc(s.name)}">Choose</button></div>`}
+async function gwFetchList(q,el){el.innerHTML='<p class="mut">Searching…</p>';try{const r=await fetch(API+'/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(q));if(!r.ok){el.innerHTML='<p class="mut">No commanders found.</p>';return}el.innerHTML=(await r.json()).data.slice(0,10).map(c=>gwRow(slim(c))).join('')}catch(e){el.innerHTML='<p class="warn">Could not reach Scryfall.</p>'}}
+function gwSearch(v,el){v=v.trim();if(v.length<2){el.innerHTML='';return}gwFetchList(v.split(/\s+/).map(w=>w.replace(/[^\w'-]/g,'')).filter(Boolean).map(w=>'name:'+w).join(' ')+' is:commander'+gwIdq(),el)}
+function gwOwnedList(){const ci=gwCols(),ex=GW.exact||GW.cols.includes('C'),ok=c=>ex?(c.ci.length==ci.length&&ci.every(x=>c.ci.includes(x))):c.ci.every(x=>ci.includes(x));return Object.values(col).filter(c=>c.type&&c.ci&&canCmd(c)&&ok(c)&&fOK(c)).sort((a,b)=>(a.rank||99999)-(b.rank||99999)).slice(0,8)}
+async function gwChoose(name){let s=GW.tc[name]||(col[name.toLowerCase()]&&col[name.toLowerCase()].type?col[name.toLowerCase()]:null);if(!s){try{const r=await fetch(API+'/cards/named?exact='+encodeURIComponent(name));if(r.ok)s=slim(await r.json())}catch(e){}}if(!s)return;GW.card=s;GW.tcnt=null;$('#cmd').value=s.name;gwRender()}
+const tile=(on,attr,title,desc,extra)=>`<button class="tile ${on?'on':''}" ${attr}><b>${title}</b>${desc?`<div class="mut">${desc}</div>`:''}${extra||''}</button>`;
+function gwThemeCounts(){if(!GW.tcnt)GW.tcnt=themeCounts(gwCI());return GW.tcnt}
+function gwChipsHTML(){const f=(l,k)=>l.map((n,i)=>`<span class="tag">${esc(n)} <button class="lnk" data-grm="${k}" data-i="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')+` <span class="mut">${l.length} / 15</span>`;return[f(MUST,'must'),f(BAN,'ban')]}
+function budgetSummary(){const t=TIERS.find(x=>x[0]===GW.tier),tb=TBN.find(x=>x[0]===$('#tb').value),cap=$('#bud').checked?` Single card cap $${$('#cap').value}.`:'';return(GW.tier=='custom'?`Spend up to $${$('#tot').value||0} on new cards.`:t?`Spend: ${t[1]}.`:'')+(GW.tier=='0'?` Uses ${GW.pool=='free'?'cards not in other decks':'my whole collection'}.`:'')+cap+(tb&&tb[0]?` Bracket ${tb[1]}.`:'')}
+function extrasSummary(){const a=['mld','xt','tut','gc'].filter(k=>$('#av-'+k).checked).map(k=>({mld:'mass land denial',xt:'extra turns',tut:'tutors',gc:'Game Changers'})[k]);return[MUST.length?`Must include ${MUST.length}`:'',BAN.length?`Keep out ${BAN.length}`:'',a.length?'Avoid '+a.join(', '):''].filter(Boolean).join('. ')||'None'}
+const GWV={
+start:()=>`<h3>How do you want to start?</h3><div class="tiles">${tile(GW.path=='cmd','data-gp="cmd"','I have a commander','Start from the legend you want to build around')}${tile(GW.path=='cols','data-gp="cols"','Pick my colours','Choose colours and I will suggest commanders')}${tile(GW.path=='own','data-gp="own"','Best commander from my collection','Rank the commanders you own by how much of the deck you already have')}</div>`,
+colours:()=>`<h3>What colours do you want to play?</h3><p class="mut">Pick as many as you like.</p><div class="tiles">${['W','U','B','R','G','C'].map(k=>tile(GW.cols.includes(k),`data-gcol="${k}"`,`<span class="pip pip${k}"></span>${CN[k][0]}`,CN[k][1])).join('')}</div><div class="row"><button class="b" data-gsur="cols">Surprise me</button><label><input type="checkbox" id="gwex" ${GW.exact?'checked':''}> Exactly these colours</label></div>${GW.cols.length?`<p><b>${idLabel(gwCols())}</b> <span class="mut">${manaNote(gwCols().length)}</span></p>`:''}`,
+commander:()=>`<h3>Pick your commander</h3>${GW.card?`<div class="row" style="background:var(--pn2);border-radius:8px;padding:.5rem"><img src="${esc(GW.card.img||'')}" alt="" style="width:70px;border-radius:5px"><div><b>${esc(GW.card.name)}</b><br><span class="mut">${esc(GW.card.type||'')}<br>${pips(GW.card.ci)} ${idLabel(GW.card.ci)}</span></div></div>`:''}`+
+ (GW.path=='cmd'?`<div class="row"><input id="gw-cs" placeholder="Type part of a commander's name" style="flex:1;min-width:220px"></div><div id="gw-cr"></div>`:GW.path=='cols'?`<h4>From your collection</h4><div id="gw-own"></div><h4>Popular in these colours</h4><div id="gw-pop"></div><div class="row"><input id="gw-cs" placeholder="Or search by name" style="flex:1;min-width:220px"></div><div id="gw-cr"></div>`:`<p id="gw-msg" class="mut">${esc(GW.ownMsg)}</p><div id="gw-list">${GW.ownHTML}</div>`),
+style:()=>`<h3>How should it play?</h3><div class="tiles">${Object.entries(PLAYS).map(([k,P])=>tile(PLAN.style===k,`data-gst="${k}"`,P.label,P.desc+' <span class="mut">'+P.hint+'</span>',`<div class="mini">${P.curve.map(f=>`<i style="height:${Math.round(f/.3*100)}%"></i>`).join('')}</div>`)).join('')}${tile(PLAN.style==='','data-gst=""','No preference','Standard quotas')}</div><div class="row"><button class="b" data-gsur="style">Surprise me</button></div>`,
+themes:()=>{const n=gwThemeCounts(),cm=GW.card;const ks=Object.keys(THEMES).sort((a,b)=>((cm&&THEMES[b].t(cm))-(cm&&THEMES[a].t(cm)))||n[b]-n[a]);return`<h3>What is the deck about?</h3><p class="mut">Pick up to three. Fewer, stronger themes build a better deck than many weak ones.</p><div class="row"><button class="b" data-gsur="themes">Surprise me: themes that suit the commander</button><span class="mut">${PLAN.themes.length} / 3</span></div><div class="tiles">${ks.map(k=>tile(PLAN.themes.includes(k),`data-gth="${k}"`,THEMES[k].l+(cm&&THEMES[k].t(cm)?' <span class="tag">fits your commander</span>':''),THEMES[k].d+` <span class="mut">You own ${n[k]}.</span>`)).join('')}</div>`},
+budget:()=>`<h3>Budget and card pool</h3><h4>Which of your cards can it use?</h4><div class="tiles">${tile(GW.pool=='own','data-gpool="own"','My whole collection','Cards may also be in other decks')}${tile(GW.pool=='free','data-gpool="free"','Cards not in other decks','Skips cards other saved decks need')}</div><h4>How much can it spend on new cards?</h4><div class="tiles">${TIERS.map(([k,t,d])=>tile(GW.tier==k,`data-gtier="${k}"`,t,d)).join('')}</div><div class="row"><label>Or your own amount (US$) <input id="gw-tot" type="number" min="0" step="10" value="${GW.tier=='custom'?esc($('#tot').value):''}" style="width:110px"></label></div><p class="mut">Your own cards cost nothing. New cards are chosen for value, filling gaps first. Prices are estimates.</p><h4>Cap any single card at (optional)</h4><div class="row"><input id="gw-cap" type="number" min="0" step="1" placeholder="no cap" value="${$('#bud').checked?esc($('#cap').value):''}" style="width:110px"></div><h4>Power bracket</h4><div class="tiles">${TBN.map(([k,t,d])=>tile($('#tb').value===k,`data-gtb="${k}"`,t,d)).join('')}</div>`,
+extras:()=>{const[a,b]=gwChipsHTML();return`<h3>Anything else? <span class="mut">(optional)</span></h3><h4>Cards it must include</h4><div class="row"><input id="gw-inc" placeholder="Type part of a card name" style="flex:1;min-width:200px"></div><div id="gw-incr"></div><div class="row" id="gw-incs">${a}</div><h4>Cards to keep out</h4><div class="row"><input id="gw-exc" placeholder="Type part of a card name" style="flex:1;min-width:200px"></div><div id="gw-excr"></div><div class="row" id="gw-excs">${b}</div><h4>Avoid</h4><div class="row">${[['mld','Mass land denial'],['xt','Extra turns'],['tut','Tutors'],['gc','Game Changers']].map(([k,l])=>`<label><input type="checkbox" data-gav="${k}" ${$('#av-'+k).checked?'checked':''}> ${l}</label>`).join('')}</div>`},
+summary:()=>{const rows=[['commander','Commander',GW.card?`${esc(GW.card.name)} <span class="mut">${idLabel(GW.card.ci)}</span>`:''],['style','Playstyle',PLAN.style?PLAYS[PLAN.style].label:'No preference'],['themes','Themes',PLAN.themes.map(k=>THEMES[k].l).join(', ')||'None'],['budget','Budget',esc(budgetSummary())],['extras','Extras',esc(extrasSummary())]];return`<h3>Ready to build</h3><table>${rows.map(([k,l,v])=>`<tr><td>${l}</td><td>${v}</td><td><button class="lnk" data-gj="${k}">Change</button></td></tr>`).join('')}</table>`}};
+function gwOK(id){return id=='start'?!!GW.path:id=='colours'?GW.cols.length>0:id=='commander'?!!GW.card:true}
+function gwChip(k){return k=='start'?({cmd:'I have a commander',cols:'Pick my colours',own:'From my collection'})[GW.path]:k=='colours'?pips(gwCols().length?gwCols():['C']):k=='commander'?esc(GW.card?GW.card.name:''):k=='style'?(PLAN.style?PLAYS[PLAN.style].label:'No preference'):k=='themes'?'Themes '+PLAN.themes.length:k=='budget'?esc(GW.tier=='custom'?'$'+$('#tot').value:(TIERS.find(x=>x[0]===GW.tier)||[0,''])[1]):''}
+function gwRender(){const S=gwSteps();if(GW.step>=S.length)GW.step=S.length-1;const id=S[GW.step];
+$('#gwprog').innerHTML=`<i style="width:${Math.round((GW.step+1)/S.length*100)}%"></i>`;
+$('#gwchips').innerHTML=S.slice(0,GW.step).map(k=>{const t=gwChip(k);return t?`<button class="tag" data-gj="${k}">${t}</button>`:''}).join('');
+$('#gwb').innerHTML=`<p class="mut">Step ${GW.step+1} of ${S.length}</p>`+GWV[id]();$('#gwback').disabled=GW.step==0;const nx=$('#gwnext');nx.textContent=id==='summary'?'Build my deck':'Next';nx.disabled=!gwOK(id);gwAfter(id)}
+function gwAfter(id){if(id!=='commander')return;if(GW.path=='cols'){const o=$('#gw-own');o.innerHTML=gwOwnedList().map(c=>gwRow(c)).join('')||'<p class="mut">You do not own a commander in these colours.</p>';gwFetchList('is:commander'+gwIdq(),$('#gw-pop'))}
+else if(GW.path=='own'&&!GW.ownHTML){findCommanders({out:'#gw-list',msg:'#gw-msg',btn:null,attr:'data-gch',label:'Choose'}).then(()=>{GW.ownHTML=$('#gw-list').innerHTML;GW.ownMsg=$('#gw-msg').textContent})}}
+async function gwBuild(){if(!GW.card)return;$('#fmt').value='commander';$('#cmd').value=GW.card.name;$('#csug').innerHTML='';await buildDeck();$('#res').scrollIntoView&&$('#res').scrollIntoView({block:'start'})}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+$('#gwb').onclick=e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;const D=t.dataset;
+if(D.gp!==undefined){if(GW.path!==D.gp){GW.path=D.gp;GW.card=null;GW.ownHTML='';GW.ownMsg='';GW.tcnt=null;$('#cmd').value=''}gwRender()}
+else if(D.gcol){const k=D.gcol;if(k=='C')GW.cols=GW.cols.includes('C')?[]:['C'];else{GW.cols=GW.cols.filter(x=>x!='C');GW.cols.includes(k)?GW.cols.splice(GW.cols.indexOf(k),1):GW.cols.push(k)}GW.card=null;$('#cmd').value='';gwRender()}
+else if(D.gsur=='cols'){const n=2+Math.floor(Math.random()*2),s=[...ORD].sort(()=>Math.random()-.5).slice(0,n);GW.cols=s;GW.card=null;$('#cmd').value='';gwRender()}
+else if(D.gsur=='style'){PLAN.style=rnd(Object.keys(PLAYS));$('#style').value=PLAN.style;gwRender()}
+else if(D.gsur=='themes'){const n=gwThemeCounts(),cm=GW.card,ks=Object.keys(THEMES).sort((a,b)=>((cm&&THEMES[b].t(cm))-(cm&&THEMES[a].t(cm)))||n[b]-n[a]);PLAN.themes=ks.slice(0,3);drawAdvTh();gwRender()}
+else if(D.gch)gwChoose(D.gch);
+else if(D.gst!==undefined){PLAN.style=D.gst;$('#style').value=D.gst;gwRender()}
+else if(D.gth){toggleTheme(D.gth);drawAdvTh();gwRender()}
+else if(D.gpool){GW.pool=D.gpool;if(GW.tier=='0')$('#pool').value=GW.pool;gwRender()}
+else if(D.gtier!==undefined){GW.tier=D.gtier;if(D.gtier=='0'){$('#tot').value='0';$('#pool').value=GW.pool}else if(D.gtier=='inf'){$('#tot').value='';$('#pool').value='fill'}else $('#tot').value=D.gtier;gwRender()}
+else if(D.gtb!==undefined){$('#tb').value=D.gtb;gwRender()}
+else if(D.grm){(D.grm=='must'?MUST:BAN).splice(+D.i,1);drawPick();gwRender()}
+else if(D.gj){const i=gwSteps().indexOf(D.gj);if(i>=0){GW.step=i;gwRender()}}
+else if(t.closest('#gw-incr')&&D.id){pickAdd(MUST,sugRes[D.id].name,'#gw-incr','#gw-inc');drawPick();gwRender()}
+else if(t.closest('#gw-excr')&&D.id){pickAdd(BAN,sugRes[D.id].name,'#gw-excr','#gw-exc');drawPick();gwRender()}};
+let gt1;$('#gwb').oninput=e=>{const t=e.target,id=t.id;clearTimeout(gt1);gt1=setTimeout(()=>{if(id=='gw-cs')gwSearch(t.value,$('#gw-cr'));else if(id=='gw-inc')suggest(t.value,'#gw-incr','#gw-inc');else if(id=='gw-exc')suggest(t.value,'#gw-excr','#gw-exc')},id=='gw-tot'||id=='gw-cap'?0:300);
+if(id=='gw-tot'){GW.tier='custom';$('#tot').value=t.value;if(+t.value>0)$('#pool').value='fill'}else if(id=='gw-cap'){const v=+t.value;$('#bud').checked=v>0;if(v>0)$('#cap').value=v}};
+$('#gwb').onchange=e=>{const t=e.target;if(t.id=='gwex'){GW.exact=t.checked;GW.card=null;$('#cmd').value=''}else if(t.dataset.gav){$('#av-'+t.dataset.gav).checked=t.checked}};
+$('#gwchips').onclick=e=>{const k=e.target.dataset.gj;if(!k)return;const i=gwSteps().indexOf(k);if(i>=0){GW.step=i;gwRender()}};
+$('#gwnext').onclick=async()=>{const id=gwSteps()[GW.step];if(!gwOK(id))return;if(id==='summary'){await gwBuild();return}GW.step++;gwRender()};
+$('#gwback').onclick=()=>{if(GW.step>0){GW.step--;gwRender()}};
+function setMode(m){try{localStorage.setItem('grimoire_dmode',m)}catch(e){}$('#gw').hidden=m!=='guided';$('#adv').hidden=m==='guided';$('#bcbox').hidden=m==='guided';document.querySelectorAll('#dmode [data-dm]').forEach(b=>b.classList.toggle('on',b.dataset.dm===m))}
+$('#dmode').onclick=e=>{const m=e.target.dataset.dm;if(m)setMode(m)};
+{let m='guided';try{m=localStorage.getItem('grimoire_dmode')||'guided'}catch(e){}setMode(m);gwRender();drawAdvTh()}
 // Saved decks
 let decks=[];try{decks=JSON.parse(localStorage.getItem('grimoire_decks')||'[]')}catch(e){}
 const saveDecks=()=>persist('decks');
 function saveDeck(d){decks=decks.filter(x=>x.name!==d.name);decks.unshift(d);saveDecks();renderDecks();render()}
 function renderDecks(){const el=$('#dlist');if(!decks.length){el.innerHTML='<p class="mut">No decks saved yet. Build one in the Deck builder, then choose Save to My decks.</p>';return}
-el.innerHTML=decks.map((d,i)=>{const miss=d.cards.filter(n=>!col[n.toLowerCase()]).length,shared=d.cards.filter(n=>decks.some((o,j)=>j!==i&&o.cards.includes(n))).length,nb=Object.values(d.basics).reduce((a,b)=>a+b,0),need=Object.keys(TARGET).map(r=>`${r} ${d.cnt[r]}/${TARGET[r]}`).join(', ');
+el.innerHTML=decks.map((d,i)=>{const miss=d.cards.filter(n=>!col[n.toLowerCase()]).length,shared=d.cards.filter(n=>decks.some((o,j)=>j!==i&&o.cards.includes(n))).length,nb=Object.values(d.basics).reduce((a,b)=>a+b,0),need=Object.entries(quotaFor(d.style)).map(([r,t])=>`${r} ${d.cnt[r]}/${t}`).join(', ');
 return `<div class="box"><div class="row" style="align-items:flex-start"><img class="cardimg" style="width:110px" src="${esc(d.img)}" alt="${esc(d.name)}"><div style="flex:1;min-width:220px"><h3>${esc(d.name)}</h3><p class="mut">${d.cmdr&&d.cmdr!==d.name?'Commander: '+esc(d.cmdr)+'. ':''}${d.src?esc(d.src)+'. ':''}Saved ${esc(d.date)}. ${d.cards.length} owned cards plus ${nb} basics. ${d.open>0?`<span class="warn">${d.open} open slots.</span>`:d.open<0?`<span class="warn">${-d.open} cards over the 99 limit.</span>`:'<span class="good">Complete.</span>'}<br>Average mana value ${d.avg.toFixed(2)}. Estimated value US$${d.val.toFixed(2)}.<br>Roles: ${need}.${miss?`<br><span class="warn">${miss} cards are no longer in your archive.</span>`:''}${shared?`<br>${shared} cards are also in other saved decks.`:''}</p><div class="row"><button class="b" data-a="view" data-i="${i}">View and edit</button><button class="b" data-a="copy" data-i="${i}">Copy list</button><button class="b" data-a="re" data-i="${i}">Re-analyse</button><button class="b p" data-a="up" data-i="${i}">Suggest upgrades</button><button class="b" data-a="chk" data-i="${i}">Deck check</button><button class="b" data-a="del" data-i="${i}">Delete deck</button><button class="b" data-a="delall" data-i="${i}">Delete deck and cards</button></div><div id="dl${i}" class="wrap" ${openP.has(d.name)?'':'hidden'}>${openP.has(d.name)?panel(d,i):''}</div><div id="ck${i}" class="wrap" hidden></div><div id="up${i}" class="wrap" hidden></div></div></div></div>`}).join('')}
 $('#dlist').onclick=async e=>{const a=e.target.dataset.a,i=+e.target.dataset.i,d=decks[i];if(!a||!d)return;
 if(a=='view'){if(openP.has(d.name))openP.delete(d.name);else openP.add(d.name);renderDecks()}
@@ -423,7 +554,7 @@ const ok=Object.keys(rec).length>0;try{await recalc(d)}catch(e){}
 const g=n=>cache[n.toLowerCase()]||col[n.toLowerCase()],ids=d.ci||[],inDeck=new Set([...d.cards,d.cmdr].map(n=>n.toLowerCase())),U=usage();
 const score=c=>{const r=rec[c.name];return r?r.inc+Math.max(0,r.syn)*.3:(c.rank?.05*(1-Math.min(c.rank,30000)/30000):0)};
 await loadGC();const st=gcState(d.cards.map(g).filter(Boolean));
-const cnt=d.cnt,gaps=Object.keys(TARGET).filter(r=>cnt[r]<TARGET[r]),needs=c=>roles(c).some(r=>gaps.includes(r));
+const cnt=d.cnt,gaps=Object.keys(quotaFor(d.style)).filter(r=>cnt[r]<quotaFor(d.style)[r]),needs=c=>roles(c).some(r=>gaps.includes(r));
 const cuts=d.cards.map(g).filter(c=>c&&!isLand(c)).sort((a,b)=>score(a)-score(b)).slice(0,10);
 const cand0=Object.values(col).filter(c=>c.type&&c.ci&&c.ci.every(x=>ids.includes(x))&&!inDeck.has(c.name.toLowerCase())&&!isBasic(c)&&fOK(c));
 const owned=cand0.filter(c=>!isLand(c)&&gcOK(c,st)).sort((a,b)=>(needs(b)-needs(a))||score(b)-score(a)).slice(0,10),ownedL=cand0.filter(c=>isLand(c)&&gcOK(c,st)).sort((a,b)=>score(b)-score(a)).slice(0,5),landCuts=d.cards.map(g).filter(c=>c&&isLand(c)&&!isBasic(c)).sort((a,b)=>score(a)-score(b));
@@ -495,7 +626,7 @@ const gcTag=c=>GC.has(c.name)?' <span class="tag warn">Game Changer</span>':'';
 function gcState(cards){let g=0,f=0,e=0;cards.forEach(c=>{if(GC.has(c.name)){g++;if(isFM(c))f++}if(isXT(c))e++});return{g,f,e}}
 function gcOK(c,st){const tb=($('#tb')||{}).value;if(!tb)return true;const n=+tb;if(isMLD(c)&&n<5)return false;if(isXT(c)&&n<4&&st.e>=1)return false;if(!GC.has(c.name))return true;
 if(n<=3&&isFM(c))return false;if(n==4&&isFM(c)&&st.f>=3)return false;return st.g+1<=(n<=2?0:n==3?3:n==4?6:99)}
-function take(list,limit,st){const out=[];for(const c of list){if(out.length>=limit)break;if(!gcOK(c,st))continue;out.push(c);if(GC.has(c.name)){st.g++;if(isFM(c))st.f++}if(isXT(c))st.e++}return out}
+function take(list,limit,st,bud){const out=[];for(const c of list){if(out.length>=limit)break;if(!gcOK(c,st))continue;const p=c.price||0;if(bud&&bud.left!==Infinity&&(!p||p>bud.left))continue;out.push(c);if(bud&&bud.left!==Infinity)bud.left-=p;if(GC.has(c.name)){st.g++;if(isFM(c))st.f++}if(isXT(c))st.e++}return out}
 function bracketEst(cards){const g=cards.filter(c=>GC.has(c.name)),f=g.filter(isFM),m=cards.filter(isMLD),e=cards.filter(isXT),t=cards.filter(isTutor),why=[];let b=2;
 if(g.length)b=3;if(g.length>3){b=Math.max(b,4);why.push(`${g.length} Game Changers (Bracket 3 allows up to 3)`)}
 if(f.length){b=Math.max(b,4);why.push(`${f.length} fast-mana Game Changer${f.length>1?'s':''} (not allowed in Bracket 3)`)}
